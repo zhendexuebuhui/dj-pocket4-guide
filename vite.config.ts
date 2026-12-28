@@ -17,8 +17,8 @@ export default defineConfig({
       },
       manifest: {
         lang: 'zh-CN',
-        name: 'Pocket 4P 随身拍摄指南',
-        short_name: 'Pocket 4P',
+        name: 'Pocket 随身拍摄指南',
+        short_name: 'Pocket 指南',
         start_url: './',
         scope: './',
         display: 'standalone',
