@@ -2,10 +2,13 @@ import { useEffect, useRef, useState } from 'react'
 import { ArrowLeft, ArrowUpRight, BookOpen, ChevronLeft, ChevronRight, Clock3, Scissors, SlidersHorizontal, Star, TriangleAlert } from 'lucide-react'
 import { getCategoryLabel } from '../../data/categories'
 import { LEARNING_CHAPTERS } from '../../data/chapters'
-import type { ShotCard } from '../../types/guide'
+import { adaptShotParamsForDevice, formatFocalText, formatLensShort, resolveLensForDevice } from '../../data/deviceProfiles'
+import type { DeviceModel, FocalUnit, ShotCard } from '../../types/guide'
 import { TopDownDiagram } from '../diagrams/TopDownDiagram'
 
 interface ShotDetailSheetProps {
+  deviceModel?: DeviceModel
+  focalUnit?: FocalUnit
   card: ShotCard
   favorite: boolean
   onToggleFavorite: () => void
@@ -18,9 +21,12 @@ interface ShotDetailSheetProps {
 const iconButton = 'grid size-11 shrink-0 place-items-center rounded-full hover:bg-elevated disabled:cursor-default disabled:opacity-30'
 const sectionTitle = 'mb-3 flex items-center gap-2 text-base font-bold'
 
-function ShotContent({ card, onOpenChapter }: Pick<ShotDetailSheetProps, 'card' | 'onOpenChapter'>) {
+function ShotContent({ card, onOpenChapter, deviceModel = 'pocket-4p', focalUnit = 'zoom' }:
+  Pick<ShotDetailSheetProps, 'card' | 'onOpenChapter' | 'deviceModel' | 'focalUnit'>) {
   const [stepIndex, setStepIndex] = useState(0)
-  const { params, steps, diagram } = card
+  const { steps, diagram } = card
+  const params = adaptShotParamsForDevice(card.params, deviceModel, focalUnit)
+  const format = (value: string) => formatFocalText(value, deviceModel, focalUnit)
   const readings = [
     ['镜头光圈', params.lensLabel],
     ['云台与跟拍速度', params.gimbalLabel],
@@ -30,7 +36,7 @@ function ShotContent({ card, onOpenChapter }: Pick<ShotDetailSheetProps, 'card' 
     ['白平衡', params.wbLabel],
     ['色彩模式', params.colorProfile],
     ['ND 滤镜', params.ndLabel],
-    ['ActiveTrack 8.0', params.activeTrack ? '开启' : '关闭'],
+    [params.activeTrackLabel, params.activeTrack ? '开启' : '关闭'],
   ]
   const lensColor = params.lens === 'tele-60mm' ? 'text-tele' : 'text-wide'
   return (
@@ -41,14 +47,14 @@ function ShotContent({ card, onOpenChapter }: Pick<ShotDetailSheetProps, 'card' 
           <span>·</span><span className="text-success">{card.aiRole}</span>
           <span className="flex items-center gap-1"><Clock3 size={13} />{card.durationHint}</span>
         </div>
-        <h2 id="shot-title" className="mt-2 text-xl font-bold sm:text-2xl">{card.title}</h2>
-        <p className="mt-2 text-sm leading-6 text-secondary">{card.summary}</p>
+        <h2 id="shot-title" className="mt-2 text-xl font-bold sm:text-2xl">{format(card.title)}</h2>
+        <p className="mt-2 text-sm leading-6 text-secondary">{format(card.summary)}</p>
       </div>
       <div className="grid gap-5 md:grid-cols-[1.1fr_1fr]">
         <figure className="min-w-0">
-          <TopDownDiagram diagram={diagram} lens={params.lens} interactive activeStepIndex={stepIndex}
+          <TopDownDiagram deviceModel={deviceModel} focalUnit={focalUnit} diagram={diagram} lens={params.lens} interactive activeStepIndex={stepIndex}
             onActiveStepChange={setStepIndex} className="overflow-hidden rounded-2xl border border-strong" />
-          <figcaption className="mt-2 text-sm leading-6 text-secondary">{diagram.description}</figcaption>
+          <figcaption className="mt-2 text-sm leading-6 text-secondary">{format(diagram.description)}</figcaption>
         </figure>
         <section>
           <h3 className={sectionTitle}>运镜流程时间轴</h3>
@@ -59,10 +65,10 @@ function ShotContent({ card, onOpenChapter }: Pick<ShotDetailSheetProps, 'card' 
                   className="w-full rounded-xl border border-subtle bg-surface p-3 text-left hover:border-strong aria-pressed:border-rec aria-pressed:bg-rec/5">
                   <span className="flex items-baseline gap-2 text-sm font-bold">
                     <span className="shrink-0 text-rec-label">{step.phase}</span>
-                    {step.title}
+                    {format(step.title)}
                     <span className="font-mono-tech ml-auto text-xs text-secondary">{step.durationSec}s</span>
                   </span>
-                  <span className="mt-1 block text-sm leading-6 text-secondary">{step.instruction}</span>
+                  <span className="mt-1 block text-sm leading-6 text-secondary">{format(step.instruction)}</span>
                 </button>
               </li>
             ))}
@@ -70,7 +76,12 @@ function ShotContent({ card, onOpenChapter }: Pick<ShotDetailSheetProps, 'card' 
         </section>
       </div>
       <section>
-        <h3 className={sectionTitle}><SlidersHorizontal size={17} className="text-rec-label" />Pocket 4P 现场参数仪表盘</h3>
+        <h3 className={sectionTitle}><SlidersHorizontal size={17} className="text-rec-label" /> {deviceModel === 'pocket-4p' ? 'Pocket 4P' : 'Pocket 4'} 现场参数仪表盘</h3>
+        {params.adaptationNote && (
+          <p className="mb-3 rounded-xl border border-wide/30 bg-wide/5 px-3 py-2 text-sm leading-6 text-wide">
+            {params.adaptationNote}
+          </p>
+        )}
         <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-strong bg-elevated sm:grid-cols-3">
           {readings.map(([name, reading], i) => (
             <div key={name} className={`bg-surface p-3 sm:p-4 ${i === 0 ? 'col-span-2 sm:col-span-1' : ''}`}>
@@ -84,11 +95,11 @@ function ShotContent({ card, onOpenChapter }: Pick<ShotDetailSheetProps, 'card' 
       <div className="grid gap-3 sm:grid-cols-2">
         <aside className="rounded-2xl border border-warm/30 bg-warm/5 p-4">
           <h3 className="flex items-center gap-2 text-sm font-bold text-warm"><TriangleAlert size={17} />现场避坑提醒</h3>
-          <p className="mt-2 text-sm leading-6">{card.pitfall}</p>
+          <p className="mt-2 text-sm leading-6">{format(card.pitfall)}</p>
         </aside>
         <aside className="rounded-2xl border border-success/30 bg-success/5 p-4">
           <h3 className="flex items-center gap-2 text-sm font-bold text-success"><Scissors size={17} />AI 剪辑高潜力衔接建议</h3>
-          <p className="mt-2 text-sm leading-6">{card.editingTip}</p>
+          <p className="mt-2 text-sm leading-6">{format(card.editingTip)}</p>
         </aside>
       </div>
       {!!card.relatedChapterIds?.length && (
@@ -102,7 +113,7 @@ function ShotContent({ card, onOpenChapter }: Pick<ShotDetailSheetProps, 'card' 
                 <button key={id} type="button" disabled={!onOpenChapter} onClick={() => onOpenChapter?.(id)}
                   className="flex min-h-12 w-full items-center gap-3 px-4 py-3 text-left text-sm font-semibold enabled:hover:bg-elevated disabled:cursor-default">
                   <span className="font-mono-tech text-rec-label">{chapter.chapterNo}</span>
-                  {chapter.title}
+                  {format(chapter.title)}
                   {onOpenChapter && <ArrowUpRight className="ml-auto shrink-0 text-secondary" size={16} />}
                 </button>
               )
@@ -115,7 +126,7 @@ function ShotContent({ card, onOpenChapter }: Pick<ShotDetailSheetProps, 'card' 
 }
 
 export function ShotDetailSheet({
-  card, favorite, onClose, onToggleFavorite, onPrevious, onNext, onOpenChapter,
+  deviceModel = 'pocket-4p', focalUnit = 'zoom', card, favorite, onClose, onToggleFavorite, onPrevious, onNext, onOpenChapter,
 }: ShotDetailSheetProps) {
   const panel = useRef<HTMLDivElement>(null)
   const closeButton = useRef<HTMLButtonElement>(null)
@@ -161,8 +172,8 @@ export function ShotDetailSheet({
             <button type="button" aria-label="关闭详情" ref={closeButton} className={iconButton} onClick={onClose}><ArrowLeft size={20} /></button>
             <div className="mr-auto min-w-0 px-1 text-xs font-bold sm:flex sm:items-center sm:gap-3 sm:text-sm">
               <p className="truncate">{getCategoryLabel(card.categoryId)}</p>
-              <p className={`font-mono-tech truncate ${card.params.lens === 'tele-60mm' ? 'text-tele' : 'text-wide'}`}>
-                {card.params.lens === 'dual-20-60' ? '20↔60mm' : card.params.lensLabel}
+              <p className={`font-mono-tech truncate ${resolveLensForDevice(card.params.lens, deviceModel) === 'tele-60mm' ? 'text-tele' : 'text-wide'}`}>
+                {formatLensShort(card.params.lens, deviceModel, focalUnit)}
               </p>
             </div>
             <button type="button" className={iconButton} aria-label="上一张" disabled={!onPrevious} onClick={onPrevious}><ChevronLeft size={20} /></button>
@@ -173,7 +184,7 @@ export function ShotDetailSheet({
             </button>
           </div>
         </header>
-        <ShotContent key={card.id} card={card} onOpenChapter={onOpenChapter} />
+        <ShotContent deviceModel={deviceModel} focalUnit={focalUnit} key={card.id} card={card} onOpenChapter={onOpenChapter} />
       </div>
     </div>
   )

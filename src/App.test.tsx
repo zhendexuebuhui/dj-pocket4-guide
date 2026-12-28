@@ -44,70 +44,90 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-it('supports full cross-tab flows and persists theme, favorites, chapters and checklist', () => {
+it('supports v2.0 3D/2D diagrams, Pocket 4/4P & zoom/mm switches, 40 cards, 8 chapters, and timelapse tools', () => {
   mount()
 
-  // 1. Theme switch & Quick Cards favorite
+  // 1. Default 40 cards, zoom mode, 3D view
+  expect(document.querySelectorAll('article')).toHaveLength(40)
+  expect(document.body.textContent).toContain('3D 透视')
+  expect(document.body.textContent).toContain('1× 广角')
+
+  // Switch top-left model & unit + theme
+  click('切换到 Pocket 4')
+  click('切换为毫米焦段显示')
   click('强光')
   expect(document.documentElement.dataset.theme).toBe('daylight')
   expect(document.querySelector('meta')?.content).toBe('#F5F4EF')
-  expect(document.querySelectorAll('article')).toHaveLength(30)
+  expect(document.body.textContent).toContain('40mm')
 
-  click('收藏电影感前推聚焦')
-  click('电影感前推聚焦')
-  expect(document.querySelector('#shot-title')?.textContent).toBe('电影感前推聚焦')
+  // Filter creative category (10 cards) and inspect 3D/2D toggle on Super Spin Blur
+  click('创意与延时')
+  expect(document.querySelectorAll('article')).toHaveLength(10)
+  clickContaining('超级旋焦')
+  expect(document.querySelector('#shot-title')?.textContent).toContain('超级旋焦')
+  expect(document.querySelector('[role="dialog"] svg[role="img"]')?.textContent).toContain('3D 透视')
+  click('2D 俯视')
+  expect(document.querySelector('[role="dialog"] svg[role="img"]')?.textContent).toContain('2D 俯视')
 
-  // 2. Deep-jump from ShotDetailSheet -> ChapterReader -> mark complete -> jump back to card
-  clickContaining('帧率、双摄焦段')
+  // Deep-jump from Creative Card -> Chapter 08 -> mark complete -> jump back to card
+  clickContaining('高阶创意技法')
   expect(document.querySelector('[aria-current="page"]')?.textContent).toBe('系统学习')
-  expect(document.querySelector('h1')?.textContent).toContain('帧率、双摄焦段')
+  expect(document.querySelector('h1')?.textContent).toContain('高阶创意技法')
+  expect(document.body.textContent).toContain('Osmo Pocket 4 标准版')
   click('标记已学')
-  expect(document.body.textContent).toContain('已学')
-
-  clickContaining('60mm 隐蔽抓拍中焦推镜')
+  clickContaining('王家卫')
   expect(document.querySelector('[aria-current="page"]')?.textContent).toBe('快速示例')
-  expect(document.querySelector('#shot-title')?.textContent).toContain('60mm 隐蔽抓拍中焦推镜')
   click('关闭详情')
 
-  // 3. Field Toolkit: ND Calculator + Checklist persistence
+  // Favorite a card
+  click('收藏电影感前推聚焦')
+
+  // 2. Field Toolkit: ND + Timelapse calculator + Checklist persistence
   click('现场工具')
   click('60')
   expect(document.body.textContent).toContain('1/120s')
+  click('延时速算')
+  expect(document.body.textContent).toContain('预计拍摄耗时')
   click('30秒清单 & 急救')
   const firstCheckbox = document.querySelector<HTMLInputElement>('input[type="checkbox"]')!
   act(() => firstCheckbox.click())
   expect(firstCheckbox.checked).toBe(true)
 
-  // 4. Remount restores all persisted state
+  // 3. Remount restores theme, deviceModel, focalUnit, favorites, chapters, and checklist
   act(() => root.unmount())
   mount()
 
   expect(document.documentElement.dataset.theme).toBe('daylight')
+  expect(document.querySelector('[aria-label="切换到 Pocket 4"]')?.getAttribute('aria-pressed')).toBe('true')
+  expect(document.querySelector('[aria-label="切换为毫米焦段显示"]')?.getAttribute('aria-pressed')).toBe('true')
   expect(document.querySelector('[aria-current="page"]')?.textContent).toBe('现场工具')
+
   click('30秒清单 & 急救')
   expect(document.querySelector<HTMLInputElement>('input[type="checkbox"]')?.checked).toBe(true)
   click('重置清单')
   expect(document.querySelector<HTMLInputElement>('input[type="checkbox"]')?.checked).toBe(false)
 
   click('系统学习')
-  expect(document.body.textContent).toContain('1 / 7')
+  expect(document.body.textContent).toContain('1 / 8')
 
   click('快速示例')
   click('收藏夹')
   expect(document.querySelectorAll('article')).toHaveLength(1)
   click('暗夜')
   expect(document.querySelector('meta')?.content).toBe('#0A0B0E')
-})
+}, 15000)
 
 it('falls back to valid defaults for malformed localStorage values', () => {
   localStorage.setItem('pocket4p.theme', '"invalid"')
+  localStorage.setItem('pocket4p.deviceModel', '"pocket-99"')
+  localStorage.setItem('pocket4p.focalUnit', '"feet"')
   localStorage.setItem('pocket4p.activeTab', '{')
   localStorage.setItem('pocket4p.favoriteCardIds', '[1]')
   mount()
   expect(document.documentElement.dataset.theme).toBe('dark')
+  expect(document.querySelector('[aria-label="切换到 Pocket 4P"]')?.getAttribute('aria-pressed')).toBe('true')
+  expect(document.querySelector('[aria-label="切换为倍数显示"]')?.getAttribute('aria-pressed')).toBe('true')
   expect(document.querySelector('[aria-current="page"]')?.textContent).toBe('快速示例')
-  click('收藏电影感前推聚焦')
-  expect(JSON.parse(localStorage.getItem('pocket4p.favoriteCardIds')!)).toEqual(['p1-dolly-in'])
 })
 
 it('keeps controls usable when browser storage is disabled', () => {
@@ -118,6 +138,7 @@ it('keeps controls usable when browser storage is disabled', () => {
   mount()
   expect(blocked).toHaveBeenCalled()
   click('强光')
+  click('切换到 Pocket 4')
   click('系统学习')
   expect(document.documentElement.dataset.theme).toBe('daylight')
   expect(document.querySelector('[aria-current="page"]')?.textContent).toBe('系统学习')

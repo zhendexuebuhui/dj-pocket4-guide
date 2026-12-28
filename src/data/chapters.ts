@@ -1,4 +1,5 @@
-import type { LearningChapter } from '../types/guide'
+import type { ChapterSection, DeviceModel, FocalUnit, LearningChapter } from '../types/guide'
+import { formatFocalText } from './deviceProfiles'
 
 export const LEARNING_CHAPTERS: readonly LearningChapter[] = [
   {
@@ -10,7 +11,7 @@ export const LEARNING_CHAPTERS: readonly LearningChapter[] = [
       {
         id: '01-optics', title: '先告诉观众在哪，再告诉他看谁',
         universalPrinciple: '广角能交代人与环境的关系，中焦能排除两侧干扰。先拍车站全貌，再拍旅客抬头找站牌，观众就能把目光和地点连起来。',
-        pocket4pPractice: '用 1 英寸 LOFIC 主摄拍 20mm 全景。需要收掉路人时试主摄 2× 无损裁切，等效 40mm。等旅客停步，切到独立的 1/1.28 英寸 60mm 中焦，拍下眼睛转动。三档都是等效焦距。',
+        pocket4pPractice: '用 1 英寸 LOFIC 主摄拍 20mm 全景。需要收掉路人时试主摄 40mm 无损裁切。等旅客停步，切到独立的 1/1.28 英寸 60mm 中焦，拍下眼睛转动。',
         aiEditTakeaway: '一条带站名的全景加一条有表情的特写，自动选片时就有了明确的开场与反应镜头。',
         keyPoints: ['1× 找地点', '2× 收画面', '3× 找表情'],
         comparison: {
@@ -296,4 +297,147 @@ export const LEARNING_CHAPTERS: readonly LearningChapter[] = [
       },
     ],
   },
+  {
+    id: 'ch-08', chapterNo: '08', title: '高阶创意技法：慢门美学、盗梦旋转与延时摄影',
+    subtitle: '让霓虹流过肩头，让建筑绕着画面中心旋转', badge: '创意大片', readingMinutes: 8,
+    summary: '从夜市的一个回头练起，拍慢门、旋焦和滚转推拉。最后算一算，剪出 8 秒车流需要在桥上等多久。',
+    relatedCardIds: ['cr-wkw-slow', 'cr-spin-blur', 'cr-inception-push', 'cr-hyperlapse-walk'],
+    sections: [
+      {
+        id: '08-slow-shutter', title: '打破 180° 法则：1/12s 电影慢门与王家卫抽帧',
+        universalPrinciple: '24fps 配 180° 快门，每帧曝光约 1/48s。放慢到 1/12s，一次曝光跨过两个帧周期，移动的招牌会拖出光带。文件仍可按 24fps 播放，相邻帧却可能重复。慢门决定拖影长度，抽帧决定动作停顿的节奏。',
+        menuPath: '普通录像 → 24fps → Pro → 曝光 M → 快门',
+        pocket4pPractice: '两款机型的普通录像 M 档最慢可到 1/4s。夜市里用 20mm，从 1/12s、低 ISO 试起，锁住店灯下的色温。与朋友并肩走四步，让脸留在同一格。遇到霓虹招牌时请他停步回头。再试 1/8s，若眉眼糊成一片就退回 1/12s，补一条正常快门作保险。',
+        aiEditTakeaway: '在 24fps 时间线上逐帧看回头动作。若每帧都不同，隔帧取样到 12fps，每张保留两帧，维持原速。已有成对重复帧就直接用，关闭光流补帧。让脚步声连续，回头那一拍切到清晰近景。',
+        keyPoints: ['先看重复帧', '脸稳灯动', '留一条清晰版'],
+        comparison: {
+          headings: ['1/12s · 24fps', '1/8s · 24fps'],
+          rows: [
+            { label: '曝光跨度', left: '约 2 帧周期', right: '约 3 帧周期' },
+            { label: '适用动作', left: '并肩走、回头', right: '停步看人流' },
+            { label: '失败信号', left: '灯带短，换近景光源', right: '五官重影，缩短曝光' },
+          ],
+        },
+      },
+      {
+        id: '08-spin-blur', title: '超级旋焦：1/12s 慢门腰部仰拍自转',
+        universalPrinciple: '让镜头和脸保持相对静止，身后的点光源就会在曝光期间扫过画面。仰拍时，树梢和灯串围绕人物拉出放射状的星轨。脸在画面里滑得越远，五官的拖影越明显。',
+        pocket4pPractice: '找一块平整空地，先看清一圈落脚点。用 20mm 自拍，手柄抵在腰前，镜头仰拍上半身，双肘夹紧。设 24fps、1/12s，先试转 90°，确认脸没有出格。日间先装 ND32 或 ND64，仍过曝就进阴影。稳住两秒，用四到六秒小步匀速自转 360°，停稳再录两秒。',
+        aiEditTakeaway: '先标出双眼最稳定的一圈，从中剪出一到两秒。用路灯掠过肩膀的一帧接下一场同方向的亮光。若自动增稳把脸拉歪，关闭透视校正，改用轻微位置跟踪。',
+        keyPoints: ['腰位仰拍', '相机随身体转', '先试四分之一圈'],
+        comparison: {
+          headings: ['看回放', '下一条怎么改'],
+          rows: [
+            { label: '脸也糊', left: '眼睛偏离中央格', right: '收肘，减慢转速' },
+            { label: '光轨弱', left: '背景只有一面墙', right: '换到有灯串的空地' },
+          ],
+        },
+      },
+      {
+        id: '08-inception', title: '盗梦空间：SpinShot / FPV 轴向滚转推拉',
+        universalPrinciple: '对准走廊消失点向前走，门框向四角扩张。此时让画面绕中心旋转，观众会感觉空间在翻转。偏离中轴时，左右门框的移动速度不同，很容易暴露横向晃动。',
+        menuPath: '普通录像 → 智能云台 → SpinShot → 选择角度与方向',
+        pocket4pPractice: '用 20mm 把尽头的灯放在正中，沿地砖中线小步前推。竖握用 90°，横滚轴从一侧 45° 转到另一侧。要 180° 就用手电筒握姿，利用平移轴完成旋转。先走稳再启动，旋转结束后继续直走两步。FPV 可随手腕小幅倾斜，先预演，避开限位、手指和地面影子。',
+        aiEditTakeaway: '要做 360°，拍两段同向 180°，让第二段在剪辑中旋转 180°，对齐门框后在遮挡处拼接。速度曲线两端保留原速，中段加速，切点两侧保持相同转速。后拉版用同一中轴构图，先确认退路并请同伴看路。',
+        keyPoints: ['中心点不漂', '开转前走稳', '两段拼一圈'],
+        comparison: {
+          headings: ['SpinShot', 'FPV'],
+          rows: [
+            { label: '节奏', left: '机内匀速旋转', right: '手腕带动倾斜' },
+            { label: '取景', left: '对称走廊前推', right: '贴弯转入街巷' },
+          ],
+        },
+      },
+      {
+        id: '08-timelapse', title: '静态、轨迹与移动延时全攻略',
+        universalPrinciple: '静态延时 Timelapse 固定机位与朝向，轨迹延时 Motionlapse 固定机位、让云台沿预设点转动，移动延时 Hyperlapse 则带着相机走。总帧数 = 成片秒数 × 输出帧率。拍摄分钟数 = 总帧数 × 间隔秒数 ÷ 60。',
+        pocket4pPractice: '拍 8 秒、25fps 的车流，需要 200 帧。每秒一帧，架机约 3 分 20 秒。固定白平衡、焦点和曝光，先试 1/4s–1/8s 让车灯拉线，天亮时加 ND。回看十秒样片，灯牌忽明忽暗就换快门或避开频闪光源。拍云先预演起止点，步行则选远处地标，脚步等距，机内按速度倍率设置。',
+        aiEditTakeaway: '按拍摄顺序导入序列，先按目标帧率合成，再检查曝光跳变，必要时做去闪烁。移动延时先对齐地标再裁边，另录十秒现场声铺底。用现场工具的「延时速算」反推到场时间。',
+        keyPoints: ['锁色温防漂移', '先试拍查闪烁', '多留起止余量'],
+        comparison: {
+          headings: ['间隔起点', '8 秒成片 · 25fps'],
+          rows: [
+            { label: '车流', left: '1s · 固定', right: '3 分 20 秒' },
+            { label: '流云', left: '2s · 轨迹', right: '6 分 40 秒' },
+            { label: '日落', left: '4s · 固定', right: '13 分 20 秒' },
+            { label: '步行', left: '等效 1s · 移动', right: '约 3 分 20 秒，按倍率复核' },
+          ],
+        },
+      },
+    ],
+  },
 ]
+
+// A change of optics affects the exercise itself, beyond the focal length labels.
+const standardSections: Record<string, Partial<ChapterSection>> = {
+  '01-optics': {
+    pocket4pPractice: '用 1 英寸主摄拍 20mm 全景。单击 Zoom 到 40mm 无损裁切，等旅客停步再靠近拍表情。光线充足时可试 4× 数码变焦，放大回看眼睛细节。',
+    keyPoints: ['20mm 找地点', '40mm 收画面', '走近拍表情'],
+    comparison: {
+      headings: ['20mm 广角主摄', '40mm 无损裁切'],
+      rows: [
+        { label: '光圈', left: '固定 f/2.0', right: '仍为 f/2.0' },
+        { label: '取景', left: '留站名和人流', right: '收掉边缘路人' },
+        { label: '先检查', left: '边缘有没有杂物', right: '眼睛是否清晰' },
+      ],
+    },
+  },
+  '01-control': {
+    pocket4pPractice: '转动触摸屏确认横竖画幅，用 5D 摇杆微调方向。普通录像时，Zoom 键单击在 20mm 和 40mm 之间切换，双击到 4× 数码变焦。先核对 C 键映射，再练回中和锁云台。',
+  },
+  '01-kit': {
+    pocket4pPractice: 'Pocket 4 内置 107GB，开拍前核对写入位置和剩余时长。日间备单摄磁吸 ND，采访直连兼容 DJI Mic。收机时等云台自动锁定再装包。',
+  },
+  '02-depth': {
+    pocket4pPractice: '用 20mm 靠近杯沿点按对焦，把灯串放到几米外。让人物离开墙面，走近后再用 40mm 无损裁切收紧画面。两档共用 f/2.0 主摄，裁切本身不会改变景深。',
+  },
+  '02-nd': {
+    title: '烈日下给主摄戴墨镜',
+    pocket4pPractice: '锁定 25p、1/50s 和低 ISO。若要到 1/800s 才正常曝光，差了 16 倍。装上单摄磁吸 ND16，回到 1/50s，再看白衣纹理。仍过亮就加强减光。',
+  },
+  '03-fps': {
+    pocket4pPractice: '对白用常规录像，转身或甩衣角用 4K/60fps。阳光下拍水花试 20mm 广角的 4K/240fps，180° 对应 1/480s。慢动作不支持数码变焦，提前走到合适距离。',
+  },
+  '03-log': {
+    pocket4pPractice: '1 英寸主摄配合 10-bit D-Log，动态范围最高约 14 档。窗边先保住云层纹理，再用白板给脸补光。需要直接交片就选 Normal。',
+  },
+  '03-match': {
+    pocket4pPractice: '在人物脸旁举灰卡，日光从 5600K 试起并锁定。先录 20mm，停录后按 Zoom 到 40mm，再看灰卡与脸。裁切后光圈仍为 f/2.0，保持手动曝光一致。',
+  },
+  '07-ready': {
+    pocket4pPractice: '看电量、剩余时长和写入位置。擦净主摄，确认单摄磁吸 ND 贴合，摇杆轻推后让云台回中。看一眼收音连接图标。',
+  },
+  '07-picture': { title: '10–20 秒，广角和裁切各看一眼' },
+}
+
+export function formatChapterText(text: string, device: DeviceModel, unit: FocalUnit) {
+  const copy = device === 'pocket-4' ? text
+    .replace('Pocket 4P 双摄版', 'Pocket 4 标准版')
+    .replace('Pocket 4P', 'Pocket 4')
+    .replace('双摄焦段', '主摄裁切')
+    .replace('两枚镜头', '两个景别')
+    .replaceAll('中焦', '裁切取景')
+    .replaceAll('3×', '2×')
+    .replaceAll('60mm', '40mm') : text
+  const formatted = formatFocalText(copy, device, unit)
+  return unit === 'mm' ? formatted.replace(/([1-4])×/g, (_, n) => `${Number(n) * 20}mm`) : formatted
+}
+
+export function getChapterSection(section: ChapterSection, device: DeviceModel, unit: FocalUnit): ChapterSection {
+  const source = device === 'pocket-4' ? { ...section, ...standardSections[section.id] } : section
+  const format = (text: string) => formatChapterText(text, device, unit)
+  const table = source.comparison
+  return {
+    ...source,
+    title: format(source.title),
+    universalPrinciple: format(source.universalPrinciple),
+    pocket4pPractice: format(source.pocket4pPractice),
+    aiEditTakeaway: format(source.aiEditTakeaway),
+    menuPath: source.menuPath && format(source.menuPath),
+    keyPoints: source.keyPoints?.map(format),
+    comparison: table && {
+      headings: [format(table.headings[0]), format(table.headings[1])],
+      rows: table.rows.map(row => ({ label: format(row.label), left: format(row.left), right: format(row.right) })),
+    },
+  }
+}

@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { BookOpen, Clapperboard, Moon, SlidersHorizontal, Sun } from 'lucide-react'
-import type { AppTab, ThemeMode } from '../../types/guide'
+import { getDeviceProfile } from '../../data/deviceProfiles'
+import type { AppTab, DeviceModel, FocalUnit, ThemeMode } from '../../types/guide'
 
 const tabs = [
   { id: 'cards', label: '快速示例', icon: Clapperboard },
@@ -9,6 +10,10 @@ const tabs = [
 ] as const
 
 interface AppShellProps {
+  deviceModel?: DeviceModel
+  onDeviceModelChange?: (model: DeviceModel) => void
+  focalUnit?: FocalUnit
+  onFocalUnitChange?: (unit: FocalUnit) => void
   theme: ThemeMode
   activeTab: AppTab
   onThemeToggle: () => void
@@ -16,7 +21,14 @@ interface AppShellProps {
   children: ReactNode
 }
 
-export function AppShell({ theme, activeTab, onThemeToggle, onTabChange, children }: AppShellProps) {
+const pill = 'font-mono-tech flex rounded-full border border-strong bg-surface p-0.5'
+const segment = 'h-10 w-9 rounded-full text-sm font-bold text-secondary hover:bg-elevated active:scale-95 aria-pressed:bg-rec aria-pressed:text-ink min-[350px]:w-10 sm:w-12'
+
+export function AppShell({
+  theme, activeTab, onThemeToggle, onTabChange, children,
+  deviceModel = 'pocket-4p', onDeviceModelChange, focalUnit = 'zoom', onFocalUnitChange,
+}: AppShellProps) {
+  const profile = getDeviceProfile(deviceModel)
   const daylight = theme === 'daylight'
   const ThemeIcon = daylight ? Moon : Sun
   const targetTheme = daylight ? '暗夜' : '强光'
@@ -24,22 +36,34 @@ export function AppShell({ theme, activeTab, onThemeToggle, onTabChange, childre
   return (
     <>
       <header className="glass safe-top sticky top-0 z-20 border-b border-subtle">
-        <div className="safe-inline mx-auto flex min-h-16 max-w-5xl items-center gap-2 px-4">
-          <div className="font-mono-tech flex items-center gap-2 text-lg font-black tracking-tight">
+        <div className="safe-inline mx-auto flex min-h-16 max-w-5xl items-center gap-2 whitespace-nowrap sm:gap-3">
+          <div className="font-mono-tech flex items-center gap-1.5 text-base font-black tracking-tight sm:text-lg">
             <span className="rec-dot" aria-hidden="true" />
-            POCKET 4P
+            POCKET
           </div>
-          <span className="font-mono-tech rounded-full border border-strong px-2 py-1 text-[10px] font-bold text-secondary">
-            20/60mm DUAL
+          <div role="group" aria-label="切换机型" className={pill}>
+            <button type="button" aria-label="切换到 Pocket 4" aria-pressed={deviceModel === 'pocket-4'}
+              className={segment} onClick={() => onDeviceModelChange?.('pocket-4')}>4</button>
+            <button type="button" aria-label="切换到 Pocket 4P" aria-pressed={deviceModel === 'pocket-4p'}
+              className={segment} onClick={() => onDeviceModelChange?.('pocket-4p')}>4P</button>
+          </div>
+          <div role="group" aria-label="焦段单位" className={pill}>
+            <button type="button" aria-label="切换为倍数显示" aria-pressed={focalUnit === 'zoom'}
+              className={segment} onClick={() => onFocalUnitChange?.('zoom')}>倍</button>
+            <button type="button" aria-label="切换为毫米焦段显示" aria-pressed={focalUnit === 'mm'}
+              className={segment} onClick={() => onFocalUnitChange?.('mm')}>mm</button>
+          </div>
+          <span className="font-mono-tech hidden rounded-full border border-strong px-2 py-1 text-[10px] font-bold text-secondary sm:inline">
+            {focalUnit === 'zoom' ? profile.zoomBadge : profile.mmBadge}
           </span>
           <button
             type="button"
-            className="ml-auto flex min-h-11 items-center gap-1.5 rounded-full px-2 text-sm font-bold hover:bg-elevated"
+            className="ml-auto flex min-h-11 min-w-10 items-center justify-center gap-1.5 rounded-full text-sm font-bold hover:bg-elevated sm:px-2"
             aria-label={`切换到${targetTheme}模式`}
             onClick={onThemeToggle}
           >
             <ThemeIcon size={18} aria-hidden="true" />
-            {targetTheme}
+            <span className="hidden min-[360px]:inline">{targetTheme}</span>
           </button>
         </div>
       </header>

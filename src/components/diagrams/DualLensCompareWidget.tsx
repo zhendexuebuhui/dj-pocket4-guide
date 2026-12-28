@@ -1,17 +1,25 @@
 import { useId, useState } from 'react'
+import type { DeviceModel, FocalUnit } from '../../types/guide'
 
-const lenses = [
-  { label: '20mm', type: '广角主摄', aperture: 'f/2.0', cue: '先用 1× 拍下海岸与人物，把走向灯塔的路线交代清楚。' },
-  { label: '40mm', type: '2× 无损', aperture: 'f/2.0', cue: '路人挤进边缘时，长按 Zoom 到 2× 松手。这里使用主摄中心裁切。' },
-  { label: '60mm', type: '3× 光学中焦', aperture: 'f/1.8', cue: '人物停步回头时，从 1× 单按 Zoom 到 3×，等对焦稳定后拍表情。' },
-]
-
-export function DualLensCompareWidget() {
+export function DualLensCompareWidget({ deviceModel = 'pocket-4p', focalUnit = 'zoom' }: {
+  deviceModel?: DeviceModel
+  focalUnit?: FocalUnit
+}) {
+  const dual = deviceModel === 'pocket-4p'
+  const focal = (zoom: number) => focalUnit === 'zoom' ? `${zoom}×` : `${zoom * 20}mm`
+  const lenses = [
+    { zoom: 1, type: '广角主摄', aperture: 'f/2.0', cue: '先拍下海岸与人物，把走向灯塔的路线交代清楚。' },
+    { zoom: 2, type: '无损裁切', aperture: 'f/2.0', cue: '路人挤进边缘时，用主摄中心区域无损裁切。光圈和拍摄位置都没变。' },
+    dual
+      ? { zoom: 3, type: '光学中焦', aperture: 'f/1.8', cue: '人物停步回头时，从广角单按 Zoom 切到独立中焦镜头，等对焦稳定后拍表情。' }
+      : { zoom: 4, type: '数码变焦', aperture: 'f/2.0', cue: '双击 Zoom 放大远处细节。数码裁切会损失细节，想保留发丝纹理，试着走近后用无损档。' },
+  ]
   const id = useId()
   const [index, setIndex] = useState(0)
   const [reframe, setReframe] = useState(false)
   const lens = lenses[index]!
-  const zoom = index + 1
+  const zoom = lens.zoom
+  const tele = dual && index === 2
   const subjectScale = reframe ? 1 : zoom
   // The lighthouse starts four subject distances behind the person.
   const backgroundScale = reframe ? zoom * 5 / (4 + zoom) : zoom
@@ -23,7 +31,7 @@ export function DualLensCompareWidget() {
             <linearGradient id={id} x2="0" y2="1">
               <stop stopColor="#486180"/><stop offset=".52" stopColor="#f6b282"/><stop offset="1" stopColor="#ffc68e"/>
             </linearGradient>
-            <filter id={id+'blur'}><feGaussianBlur stdDeviation={index === 2 ? 1.3 : .08}/></filter>
+            <filter id={id+'blur'}><feGaussianBlur stdDeviation={tele ? 1.3 : .08}/></filter>
           </defs>
           <rect width="360" height="220" fill={`url(#${id})`}/>
           <g className="scene" style={{ transformOrigin: '180px 110px', transform: `scale(${backgroundScale})` }}>
@@ -51,18 +59,18 @@ export function DualLensCompareWidget() {
           </g>
           <path d="M120 0v220m120 0v220M0 73h360M0 147h360" stroke="white" strokeOpacity=".22" strokeWidth=".6"/>
           <rect x="262" y="151" width="72" height="44" fill="#101624" fillOpacity=".7" stroke="#ffffff70"/>
-          <rect x={298-36/zoom} y={173-22/zoom} width={72/zoom} height={44/zoom} fill="#ffffff18" stroke={index === 2 ? '#c4a8ff' : '#6ae6f4'} strokeWidth="1.5"/>
+          <rect x={298-36/zoom} y={173-22/zoom} width={72/zoom} height={44/zoom} fill="#ffffff18" stroke={tele ? '#c4a8ff' : '#6ae6f4'} strokeWidth="1.5"/>
         </svg>
         <div className="font-mono-tech absolute inset-x-0 top-0 flex justify-between bg-gradient-to-b from-black/65 px-7 pt-5 pb-5 text-xs font-bold">
-          <span>{lens.label}　{lens.aperture}</span><span>{zoom}×</span>
+          <span>{focal(zoom)}　{lens.aperture}</span><span>{focalUnit === 'zoom' ? `${zoom * 20}mm` : `${zoom}×`}</span>
         </div>
-        <div className="absolute bottom-5 left-7 text-xs font-bold">背景虚化 · {index === 2 ? '较强' : '较弱'}</div>
+        <div className="absolute bottom-5 left-7 text-xs font-bold">背景虚化 · {tele ? '较强' : '较弱'}</div>
       </div>
       <div role="group" aria-label="选择焦段" className="grid grid-cols-3 gap-1.5">
         {lenses.map((item, i) => (
-          <button key={item.label} type="button" aria-pressed={index === i} data-tele={i === 2} onClick={() => setIndex(i)}
+          <button key={item.zoom} type="button" aria-pressed={index === i} data-tele={item.zoom === 3} onClick={() => setIndex(i)}
             className="rounded-xl border border-subtle bg-elevated py-2 text-xs text-secondary aria-pressed:border-wide aria-pressed:text-wide data-[tele=true]:aria-pressed:border-tele data-[tele=true]:aria-pressed:text-tele">
-            <b className="font-mono-tech mb-1 block text-base">{item.label}</b>{item.type}
+            <b className="font-mono-tech mb-1 block text-base">{focal(item.zoom)}</b>{item.type}
           </button>
         ))}
       </div>
@@ -74,7 +82,7 @@ export function DualLensCompareWidget() {
       </div>
       <figcaption aria-live="polite" className="space-y-2 text-sm leading-6">
         <p>{lens.cue}</p>
-        <p className="text-secondary">{reframe ? '试切到 60mm。人物大小不变，后退让远处的灯塔相对变大，这就是透视压缩。' : '观察右下角的取景框。机位不动时，人物与灯塔同步放大，透视关系保持不变。'}</p>
+        <p className="text-secondary">{reframe ? `试切到 ${focal(dual ? 3 : 4)}。人物大小不变，后退让远处的灯塔相对变大，这就是透视压缩。` : '观察右下角的取景框。机位不动时，人物与灯塔同步放大，透视关系保持不变。'}</p>
       </figcaption>
     </figure>
   )

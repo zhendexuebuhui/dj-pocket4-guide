@@ -15,6 +15,7 @@ export const CATEGORY_GROUPS: readonly CategoryGroup[] = [
   { id: 'indoor', label: '室内空间', shortLabel: '室内' },
   { id: 'dynamic', label: '动态物体', shortLabel: '动态' },
   { id: 'static', label: '静态物体', shortLabel: '静物' },
+  { id: 'creative', label: '创意与延时', shortLabel: '创意' },
 ]
 
 export function isPortraitCategory(id: ShotCategoryId): id is PortraitId {

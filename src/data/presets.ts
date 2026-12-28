@@ -1,7 +1,9 @@
 import type {
   CameraPreset, ChecklistItem, LightingCondition, NdCalculationInput, NdCalculationResult,
-  ShotParams, TroubleshootingItem,
+  DeviceModel, FocalUnit, ShotParams, TimelapseCalculationInput, TimelapseCalculationResult,
+  TimelapseSubject, TroubleshootingItem,
 } from '../types/guide'
+import { adaptShotParamsForDevice, formatFocalText, getDeviceProfile, resolveSingleLensForDevice } from './deviceProfiles'
 
 const narrative: ShotParams = {
   lens: 'wide-20mm', lensLabel: '20mm f/2.0 广角', resolution: '4K',
@@ -48,6 +50,21 @@ export const CAMERA_PRESETS: readonly CameraPreset[] = [
   },
 ]
 
+export function getPresetsForDevice(device: DeviceModel, unit: FocalUnit): readonly CameraPreset[] {
+  const profile = getDeviceProfile(device)
+  return CAMERA_PRESETS.map(preset => {
+    const portrait = preset.slot === 'C3'
+    const crop = portrait && !profile.hasTelephoto
+    return {
+      ...preset,
+      name: formatFocalText(crop ? '40mm 无损人像特写档' : preset.name, device, unit),
+      tagline: portrait ? `${profile.activeTrackName} · ${crop ? '主摄裁切' : '光学中焦'}` : preset.tagline,
+      params: adaptShotParamsForDevice(preset.params, device, unit),
+      aiBenefit: formatFocalText(preset.aiBenefit, device, unit),
+    }
+  })
+}
+
 export const PRESHOOT_CHECKLIST: readonly ChecklistItem[] = [
   { id: 'glass', group: 'preparation', label: '擦净两枚镜头', detail: '斜对光看一眼，清掉指纹、灰尘和水滴。' },
   { id: 'media', group: 'preparation', label: '确认电量与剩余时长', detail: '核对写入位置，内置存储或 microSD 都要留余量。' },
@@ -70,12 +87,12 @@ export const TROUBLESHOOTING_ITEMS: readonly TroubleshootingItem[] = [
   {
     id: 'clipping', symptom: '高光过曝，天空死白', cause: '固定光圈下进光太多，亮部纹理已超出记录范围。',
     quickFix: '降到当前模式最低可用 ISO，换更强的双摄 ND。仍溢出就加快快门或移入阴影，补拍一条。',
-    pocket4pSetting: 'Pro → 曝光 M → ISO，切至 3× 再看白衣',
+    pocket4pSetting: 'Pro → 曝光 M → ISO，切至 60mm 再看白衣',
   },
   {
     id: 'log', symptom: 'D-Log 2 发灰，提亮后噪点重', cause: 'Log 直看对比度低属正常，欠曝后强拉暗部才会放大噪点。',
     quickFix: '先做一次正确的 D-Log 2 到 Rec.709 转换。仍有彩噪就摘 ND、给脸补光，改低帧率重拍。',
-    pocket4pSetting: '1× → Pro → 色彩 → D-Log 2，弱光直出试 Normal',
+    pocket4pSetting: '20mm → Pro → 色彩 → D-Log 2，弱光直出试 Normal',
   },
   {
     id: 'bounce', symptom: '走路画面上下点头', cause: '三轴云台能纠正角度，脚步引起的垂直位移仍会传到画面。',
@@ -85,7 +102,7 @@ export const TROUBLESHOOTING_ITEMS: readonly TroubleshootingItem[] = [
   {
     id: 'tele', symptom: '60mm 中焦轻微抖动或失焦', cause: '窄视角放大转腕动作，前景遮挡也可能抢走焦点。',
     quickFix: '双手持机、肘贴肋骨，稳定后重新框人。过近就退开，反复遮挡时改用广角保底。',
-    pocket4pSetting: '3× → 连续对焦 → 框选主体，检查 ActiveTrack 8.0 跟踪框',
+    pocket4pSetting: '60mm → 连续对焦 → 框选主体，检查 ActiveTrack 8.0 跟踪框',
   },
   {
     id: 'wind', symptom: '户外风噪盖过人声', cause: '风直吹振膜或衣领摩擦，低频轰声挤占了录音余量。',
@@ -109,7 +126,8 @@ const filters = [
 ] as const
 
 export function calculateFieldExposure(input: NdCalculationInput): NdCalculationResult {
-  const { lens, fps, lighting, shutterAngleDeg: angle = 180 } = input
+  const { device = 'pocket-4p', fps, lighting, shutterAngleDeg: angle = 180 } = input
+  const lens = resolveSingleLensForDevice(input.lens, device)
   if (!Number.isFinite(fps) || fps <= 0 || !(angle > 0 && angle <= 360)) {
     throw new RangeError('帧率须为正数，快门角度须大于 0° 且不超过 360°')
   }
@@ -128,6 +146,7 @@ export function calculateFieldExposure(input: NdCalculationInput): NdCalculation
   const iso = 100 * 2 ** -residual
   const recommendedIso = iso <= 110 ? '100' : iso > 3200 ? '3200 起 · 需补光' : String(Math.round(iso / 10) * 10)
   const colorSuggestion = fps > 60 ? '慢动作 · 优先补光，检查可用色彩'
+    : device === 'pocket-4' ? '10-bit D-Log · 14 档宽容度'
     : lens !== 'wide-20mm' ? 'Normal · 双摄同色接拍'
     : lighting === 'night-neon' ? 'Normal 直出 / 补光后 D-Log 2'
     : '10-bit D-Log 2 · LOFIC 保留亮部'
@@ -137,13 +156,56 @@ export function calculateFieldExposure(input: NdCalculationInput): NdCalculation
     : '留意亮部溢出，必要时加快快门或换更强的 ND。'
   else if (iso > 3200) fieldMantra = '暗处别硬拍升格，先补光或降低帧率。'
   else if (!ndStops) fieldMantra = '先摘 ND 再补光，最后才把 ISO 往上调。'
-  else if (tele) fieldMantra = '切到三倍先看脸，亮部留纹再跟拍。'
+  else if (tele) fieldMantra = '切到中焦先看脸，亮部留纹再跟拍。'
 
   return {
     targetShutterSeconds, targetShutterLabel: `1/${labelDenominator}s`,
     recommendedNd, ndStops, recommendedIso, recommendedWb: scene.wb, colorSuggestion, fieldMantra,
-    apertureNote: tele
-      ? '60mm 固定 f/1.8，比 f/2.0 亮约 1/3 档，已计入减光估算。'
-      : `${lens === 'wide-40mm' ? '40mm 为主摄裁切，仍用' : '20mm 主摄固定'} f/2.0，切到 60mm f/1.8 会亮约 1/3 档。`,
+    apertureNote: device === 'pocket-4'
+      ? '单摄固定 f/2.0，20mm 与 40mm 无损裁切的进光量相同。'
+      : tele
+        ? '60mm 固定 f/1.8，比 f/2.0 亮约 1/3 档，已计入减光估算。'
+        : `${lens === 'wide-40mm' ? '40mm 为主摄裁切，仍用' : '20mm 主摄固定'} f/2.0，切到 60mm f/1.8 会亮约 1/3 档。`,
   }
+}
+
+export const TIMELAPSE_SUBJECT_OPTIONS = [
+  { id: 'traffic', label: '车流光轨' },
+  { id: 'clouds', label: '城市流云' },
+  { id: 'sunset', label: '日出日落' },
+  { id: 'hyperlapse-walk', label: '步行移动延时' },
+] as const satisfies readonly { id: TimelapseSubject; label: string }[]
+
+const timelapsePlans: Record<TimelapseSubject, Omit<TimelapseCalculationResult, 'totalFrames' | 'shootDurationMin'>> = {
+  traffic: {
+    intervalSec: 1, recommendedMode: '静态延时 Timelapse', recommendedShutter: '1/4s–1/8s',
+    ndAdvice: '天还亮就加 ND，逐档减光到车灯有颜色。入夜先摘镜复测。',
+    fieldTip: '固定机位，锁定白平衡和曝光。试拍车灯经过，轨迹太短就放慢快门。',
+  },
+  clouds: {
+    intervalSec: 2, recommendedMode: '轨迹延时 Motionlapse', recommendedShutter: '1/4s',
+    ndAdvice: '日间试 ND32 / ND64。云边仍过曝时加大减光量或缩短曝光。',
+    fieldTip: '让屋顶留在画面下方，预演起止构图。云走得很快时改用固定机位。',
+  },
+  sunset: {
+    intervalSec: 4, recommendedMode: '静态延时 Timelapse', recommendedShutter: '1/8s 起',
+    ndAdvice: '先按最亮时刻测光选 ND，开拍后避免碰镜头或中途换镜。',
+    fieldTip: '锁定色温，保留天空层次。若要覆盖整个日落，按预计耗时提前开拍。',
+  },
+  'hyperlapse-walk': {
+    intervalSec: 1, recommendedMode: '移动延时 Hyperlapse', recommendedShutter: '1/50s 起',
+    ndAdvice: '日光下试 ND8 / ND16。脚步拖影明显就减弱 ND、加快快门。',
+    fieldTip: '盯住远处地标，沿直线匀速小步走。此处按每秒一帧估算，机内按速度倍率设置，实际耗时以所选倍率为准。',
+  },
+}
+
+export function calculateTimelapse(input: TimelapseCalculationInput): TimelapseCalculationResult {
+  const { subject, outputSec, outputFps } = input
+  const plan = timelapsePlans[subject]
+  if (!plan || !Number.isFinite(outputSec) || outputSec <= 0 || ![24, 25, 30].includes(outputFps)) {
+    throw new RangeError('请检查延时题材、成片时长和输出帧率')
+  }
+  const totalFrames = outputSec * outputFps
+  const shootDurationMin = Number(((totalFrames * plan.intervalSec) / 60).toFixed(1))
+  return { ...plan, totalFrames, shootDurationMin }
 }

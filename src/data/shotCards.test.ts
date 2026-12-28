@@ -11,13 +11,13 @@ import { SHOT_CARDS } from './shotCards'
 
 const counts: Record<ShotCategoryId, number> = {
   'portrait-1': 5, 'portrait-2': 4, 'portrait-group': 3,
-  city: 4, nature: 4, documentary: 3, indoor: 3, dynamic: 2, static: 2,
+  city: 4, nature: 4, documentary: 3, indoor: 3, dynamic: 2, static: 2, creative: 10,
 }
 
-it('organizes 30 unique cards in seven groups and nine populated categories', () => {
-  expect(SHOT_CARDS).toHaveLength(30)
-  expect(new Set(SHOT_CARDS.map((card) => card.id)).size).toBe(30)
-  expect(CATEGORY_GROUPS).toHaveLength(7)
+it('organizes 40 unique cards in eight groups and ten populated categories', () => {
+  expect(SHOT_CARDS).toHaveLength(40)
+  expect(new Set(SHOT_CARDS.map((card) => card.id)).size).toBe(40)
+  expect(CATEGORY_GROUPS).toHaveLength(8)
   const ids = CATEGORY_GROUPS.flatMap((group) => group.children?.map((child) => child.id) ?? [group.id])
   expect(ids).toEqual(Object.keys(counts))
   for (const [id, count] of Object.entries(counts)) {
@@ -48,7 +48,7 @@ describe.each(SHOT_CARDS)('$id', (card) => {
       expect(value.trim().length).toBeGreaterThan(0)
     }
     expect(card.relatedChapterIds?.length).toBeGreaterThan(0)
-    card.relatedChapterIds?.forEach((id) => expect(id).toMatch(/^ch-0[1-7]$/))
+    card.relatedChapterIds?.forEach((id) => expect(id).toMatch(/^ch-0[1-8]$/))
     let elapsed = 0
     const keys = diagram.camera.filter((frame) => frame.label)
     expect(keys).toHaveLength(steps.length)
@@ -69,24 +69,36 @@ describe.each(SHOT_CARDS)('$id', (card) => {
     expect(new Set(actors.map(({ id }) => id)).size).toBe(actors.length)
     actors.forEach((actor) => {
       withinFrame(actor)
+      expect(actor.z).toBeGreaterThanOrEqual(0)
+      expect(actor.height).toBeGreaterThan(0)
+      expect(actor.z! + actor.height!).toBeLessThanOrEqual(1)
       actor.path?.forEach(withinFrame)
     })
     camera.forEach((frame, i) => {
       withinFrame(frame)
+      expect(frame.z).toBeGreaterThanOrEqual(0)
+      expect(frame.z).toBeLessThanOrEqual(1)
+      expect(Number.isFinite(frame.pitchDeg)).toBe(true)
+      expect(Number.isFinite(frame.rollDeg)).toBe(true)
       expect(frame.headingDeg).toBeGreaterThanOrEqual(0)
       expect(frame.headingDeg).toBeLessThan(360)
       if (i) expect(frame.timeSec).toBeGreaterThan(camera[i - 1]!.timeSec)
     })
   })
 
-  it('renders a labelled, finite SVG with locally resolved resources', () => {
-    const html = renderToStaticMarkup(createElement(TopDownDiagram, { diagram: card.diagram, lens: card.params.lens, compact: true }))
+  it.each(['3d', '2d'] as const)('renders finite %s SVG with local resources', (mode) => {
+    const diagram = mode === '3d' ? card.diagram : { ...card.diagram, defaultMode: mode }
+    const html = renderToStaticMarkup(createElement(TopDownDiagram, { diagram, lens: card.params.lens, compact: true }))
     expect(html).not.toMatch(/NaN|undefined|Infinity/)
     const dom = new DOMParser().parseFromString(html, 'text/html')
     const svg = dom.querySelector('svg')!
-    expect(svg.getAttribute('viewBox')).toBe('0 0 320 190')
+    expect(svg.getAttribute('viewBox')).toBe('0 0 320 205')
     expect(svg.getAttribute('aria-label')).toBe(card.diagram.description)
-    expect(svg.textContent).toContain('俯视机位')
+    expect(svg.textContent).toContain(mode === '3d' ? '3D 透视' : '2D 俯视')
+    if (mode === '3d') {
+      expect(svg.querySelectorAll('[data-part=frustum] polygon')).toHaveLength(5)
+      for (const tick of ['0m','1m','2m']) expect(svg.textContent).toContain(tick)
+    } else expect(svg.querySelector('[data-part=frustum]')).toBeNull()
     expect(svg.querySelectorAll('path').length).toBeGreaterThan(3)
     for (const match of html.matchAll(/url\(#([^)]+)\)/g)) {
       expect(dom.getElementById(match[1]!)).toBeTruthy()
@@ -131,12 +143,12 @@ it('filters, favorites without opening, navigates within results, syncs steps an
   }
   mount(createElement(Gallery))
   const articles = () => document.querySelectorAll('article')
-  expect(articles()).toHaveLength(30)
+  expect(articles()).toHaveLength(40)
   click('主角人物')
   expect(articles()).toHaveLength(12)
   click('单人 · 1人')
   expect(articles()).toHaveLength(5)
-  click('60mm 中焦')
+  click('3× 中焦')
   expect(articles()).toHaveLength(2)
   const search = document.querySelector<HTMLInputElement>('input[type=search]')!
   change(search, '中焦 跟随')
@@ -197,12 +209,100 @@ it('animates through zero degrees on the short arc and cancels frames when pause
       { x: .8, y: .5, timeSec: 4, headingDeg: 10 },
     ] },
   }))
+  expect(document.querySelector('svg')?.textContent).toContain('3D 透视')
+  click('2D 俯视')
+  expect(document.querySelector('svg')?.textContent).toContain('2D 俯视')
   click('演练轨迹')
   act(() => nextFrame(100))
   act(() => nextFrame(1100))
-  expect(document.querySelector('svg')?.innerHTML).toContain('translate(128 95) rotate(360)')
+  expect(document.querySelector('svg')?.innerHTML).toContain('translate(128 105) rotate(360)')
   act(() => nextFrame(2400))
   expect(onActiveStepChange).toHaveBeenCalledWith(1)
   click('暂停')
   expect(cancel).toHaveBeenCalled()
+})
+
+it('keeps the lifting orbit and creative poses consistent with their instructions', () => {
+  const frames = (id: string) => SHOT_CARDS.find((card) => card.id === id)!.diagram.camera
+  const hero = frames('p1-hero-orbit').filter((p) => p.label)
+  expect(hero.map((p) => [p.z,p.pitchDeg])).toEqual([[.28,24],[.28,24],[.52,10],[.68,0]])
+  const spin = frames('cr-spin-blur')
+  expect(spin.every((p) => p.z === .42 && p.pitchDeg === 32)).toBe(true)
+  expect(new Set(spin.map((p) => p.headingDeg)).size).toBe(8)
+  expect(spin.at(-1)).toMatchObject({ x: spin[0]!.x, y: spin[0]!.y })
+  expect(frames('cr-fpv-dive')[0]).toMatchObject({ z: .75, rollDeg: -24 })
+  expect(frames('cr-fpv-dive').at(-1)).toMatchObject({ z: .14, rollDeg: 22 })
+})
+
+it('orbits by drag, resets, and projects roll while preserving scrub position across views', () => {
+  const { diagram } = SHOT_CARDS.find((card) => card.id === 'cr-inception-push')!
+  mount(createElement(TopDownDiagram, { diagram, interactive: true, activeStepIndex: 2 }))
+  const svg = document.querySelector('svg')!
+  const edge = () => svg.querySelector('[data-part=top-edge]')!.getAttribute('d')!
+  const slider = document.querySelector<HTMLInputElement>('input[type=range]')!
+  expect(slider.value).toBe('5')
+  const initial = edge()
+  act(() => {
+    for (const [event, x] of [['pointerdown', 0], ['pointermove', 75], ['pointerup', 75]] as const) {
+      svg.dispatchEvent(new MouseEvent(event, { bubbles: true, clientX: x }))
+    }
+  })
+  expect(edge()).not.toEqual(initial)
+  click('重置视角')
+  expect(edge()).toEqual(initial)
+  click('侧视高度')
+  expect(edge()).not.toEqual(initial)
+  click('重置视角')
+  const edgeDirection = () => {
+    const [x1,,x2] = edge().slice(1).split(/[L ]/).map(Number)
+    return Math.sign(x2! - x1!)
+  }
+  change(slider, '0')
+  expect(edgeDirection()).toBe(1)
+  change(slider, '8')
+  expect(edgeDirection()).toBe(-1)
+  click('2D 俯视')
+  expect(svg.textContent).toContain('2D 俯视')
+  click('3D 立体')
+  expect(slider.value).toBe('8')
+  expect(edgeDirection()).toBe(-1)
+})
+
+it.each([
+  ['pocket-4p', 'zoom', '全部倍数', '1× 广角', '3× 中焦', '3× f/1.8'],
+  ['pocket-4p', 'mm', '全部镜头', '20mm 广角', '60mm 中焦', '60mm f/1.8'],
+  ['pocket-4', 'zoom', '全部倍数', '1× 广角', '2× 无损', '2× f/2.0'],
+  ['pocket-4', 'mm', '全部镜头', '20mm 广角', '40mm 裁切', '40mm 2×'],
+] as const)('adapts filters, optics and telemetry for %s in %s', (deviceModel, focalUnit, all, wide, long, optic) => {
+  mount(createElement(QuickCardsView, { favoriteCardIds: [], onToggleFavorite: vi.fn(), deviceModel, focalUnit }))
+  const filters = document.querySelectorAll('[aria-label=镜头筛选] button')
+  expect(Array.from(filters, (button) => button.textContent)).toEqual([all, wide, long])
+  const standard = deviceModel === 'pocket-4'
+  expect(document.body.textContent).toContain(standard ? 'ActiveTrack 7.0' : 'ActiveTrack 8.0')
+  if (standard) expect(document.body.textContent).not.toContain('D-Log 2')
+  click(long)
+  click('电影感前推聚焦')
+  const dialog = document.querySelector('[role=dialog]')!
+  expect(dialog.querySelector('figure svg')!.textContent).toContain(optic)
+  expect(dialog.textContent).toContain(standard ? 'ActiveTrack 7.0' : 'ActiveTrack 8.0')
+  expect(dialog.textContent?.includes('已自动切换')).toBe(standard)
+  click('关闭详情')
+  click('希区柯克眩晕变焦')
+  expect(document.querySelector('[role=dialog]')!.textContent).toContain(focalUnit === 'zoom'
+    ? (standard ? '1×→4×' : '1×→3×/4×') : (standard ? '20→80mm' : '20→60mm'))
+  change(document.querySelector<HTMLInputElement>('input[type=range]')!, '8')
+  expect(document.querySelector('[role=dialog] figure svg')!.textContent).toContain(standard
+    ? (focalUnit === 'zoom' ? '4× f/2.0' : '80mm f/2.0') : optic)
+})
+
+it('finds cards by either focal notation and by creative technique', () => {
+  mount(createElement(QuickCardsView, { favoriteCardIds: [], onToggleFavorite: vi.fn() }))
+  const search = document.querySelector<HTMLInputElement>('input[type=search]')!
+  for (const q of ['20mm','60mm','1x','2x','3x','4x','3×','慢门','王家卫','旋焦','盗梦空间','延时']) {
+    change(search, q)
+    expect(document.querySelectorAll('article').length, q).toBeGreaterThan(0)
+  }
+  change(search, '')
+  click('创意与延时')
+  expect(document.querySelectorAll('article')).toHaveLength(10)
 })

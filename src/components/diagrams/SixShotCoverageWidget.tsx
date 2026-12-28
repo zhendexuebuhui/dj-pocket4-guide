@@ -1,12 +1,14 @@
 import { useState } from 'react'
+import { formatLensShort, resolveLensForDevice } from '../../data/deviceProfiles'
+import type { DeviceModel, FocalUnit, LensChoice } from '../../types/guide'
 
 const shots = [
-  { name: '建置远景', lens: '20mm', cue: '站在街对面，等人物从左侧走到咖啡店门口。', edit: '店名和入口让观众一眼认出地点，适合自动粗剪开场。' },
-  { name: '动作中景', lens: '40mm', cue: '主摄裁到 2×，同时留下菜单、点单的手和半身。', edit: '指向菜单的瞬间可以接下一镜，能剪掉等候时间。' },
-  { name: '细节特写', lens: '60mm', cue: '双手稳住，点按杯口，让咖啡落入杯中。', edit: '液面上升提供清楚的动作变化，适合遮住对白跳切。' },
-  { name: 'POV 第一视角', lens: '20mm', cue: '从顾客视线出发，让自己的手从下方入画接杯。', edit: '手指触杯是清楚的节拍点，也能把观众带进动作。' },
-  { name: '过肩互动', lens: '60mm', cue: '从顾客肩后留一点前景，锁住店员的脸，等一个微笑。', edit: '用表情回应上一句对白，能把两段不同时间的录音接起来。' },
-  { name: '高低反差视角', lens: '20mm', cue: '从平视切到鞋面高度，贴地拍脚步带着咖啡离开。', edit: '视角变化形成段落标记，人物出画后可直接接下一场。' },
+  { name: '建置远景', lens: 'wide-20mm' as LensChoice, cue: '站在街对面，等人物从左侧走到咖啡店门口。', edit: '店名和入口让观众一眼认出地点，适合自动粗剪开场。' },
+  { name: '动作中景', lens: 'wide-40mm' as LensChoice, cue: '主摄裁到 2×，同时留下菜单、点单的手和半身。', edit: '指向菜单的瞬间可以接下一镜，能剪掉等候时间。' },
+  { name: '细节特写', lens: 'tele-60mm' as LensChoice, cue: '双手稳住，点按杯口，让咖啡落入杯中。', edit: '液面上升提供清楚的动作变化，适合遮住对白跳切。' },
+  { name: 'POV 第一视角', lens: 'wide-20mm' as LensChoice, cue: '从顾客视线出发，让自己的手从下方入画接杯。', edit: '手指触杯是清楚的节拍点，也能把观众带进动作。' },
+  { name: '过肩互动', lens: 'tele-60mm' as LensChoice, cue: '从顾客肩后留一点前景，锁住店员的脸，等一个微笑。', edit: '用表情回应上一句对白，能把两段不同时间的录音接起来。' },
+  { name: '高低反差视角', lens: 'wide-20mm' as LensChoice, cue: '从平视切到鞋面高度，贴地拍脚步带着咖啡离开。', edit: '视角变化形成段落标记，人物出画后可直接接下一场。' },
 ] as const
 
 function StoryFrame({ index }: { index: number }) {
@@ -64,9 +66,17 @@ function StoryFrame({ index }: { index: number }) {
   )
 }
 
-export function SixShotCoverageWidget() {
+export function SixShotCoverageWidget({
+  deviceModel = 'pocket-4p',
+  focalUnit = 'zoom',
+}: {
+  deviceModel?: DeviceModel
+  focalUnit?: FocalUnit
+}) {
   const [index, setIndex] = useState(0)
   const shot = shots[index]!
+  const effectiveLens = resolveLensForDevice(shot.lens, deviceModel)
+  const lensText = formatLensShort(shot.lens, deviceModel, focalUnit)
   return (
     <div>
       <div role="group" aria-label="买咖啡的六个分镜" className="grid grid-cols-2 gap-2 sm:grid-cols-3">
@@ -79,7 +89,7 @@ export function SixShotCoverageWidget() {
         ))}
       </div>
       <div aria-live="polite" className="mt-4 space-y-3 text-sm leading-6">
-        <p><b className={shot.lens === '60mm' ? 'text-tele' : 'text-wide'}>{shot.lens}　</b>{shot.cue}</p>
+        <p><b className={effectiveLens === 'tele-60mm' ? 'text-tele' : 'text-wide'}>{lensText}　</b>{shot.cue}</p>
         <div aria-label="前后各留两秒，中间动作四秒" className="font-mono-tech grid grid-cols-[1fr_2fr_1fr] gap-1 text-center text-xs font-bold">
           {['留白 2s', '动作 4s', '留白 2s'].map((text, i) => <span key={i} className={`rounded-md py-2 ${i === 1 ? 'bg-rec text-ink' : 'bg-elevated text-secondary'}`}>{text}</span>)}
         </div>

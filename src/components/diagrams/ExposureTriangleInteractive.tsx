@@ -1,19 +1,27 @@
 import { useId, useState } from 'react'
+import { formatLensOpticPill } from '../../data/deviceProfiles'
+import type { DeviceModel, FocalUnit } from '../../types/guide'
 
-const controls = {
-  shutter: { label: '快门', values: ['1/50s', '1/250s', '1/1000s'] },
-  iso: { label: 'ISO', values: ['100', '800', '3200'] },
-  lens: { label: '镜头', values: ['20mm f/2.0', '60mm f/1.8'] },
-  nd: { label: '减光', values: ['无', 'ND16', 'ND64'] },
-}
-
-export function ExposureTriangleInteractive() {
+export function ExposureTriangleInteractive({ deviceModel = 'pocket-4p', focalUnit = 'zoom' }: {
+  deviceModel?: DeviceModel
+  focalUnit?: FocalUnit
+}) {
+  const dual = deviceModel === 'pocket-4p'
+  const wide = focalUnit === 'zoom' ? '1×' : '20mm'
+  const crop = focalUnit === 'zoom' ? '2×' : '40mm'
+  const controls = {
+    shutter: { label: '快门', values: ['1/50s', '1/250s', '1/1000s'] },
+    iso: { label: 'ISO', values: ['100', '800', '3200'] },
+    lens: { label: '镜头', values: [`${wide} f/2.0`, formatLensOpticPill('tele-60mm', deviceModel, focalUnit)] },
+    nd: { label: '减光', values: ['无', 'ND16', 'ND64'] },
+  }
   const id = useId()
   const [settings, setSettings] = useState({ shutter: 0, iso: 0, lens: 0, nd: 1 })
   const { shutter, iso, lens, nd } = settings
+  const tele = dual && lens === 1
   // Reference scene is exposed at 25p, f/2, 1/50s, ISO 100, ND16.
   const ev = 4 - [0, 4, 6][nd]! + [0, 3, 5][iso]! - Math.log2([1, 5, 20][shutter]!)
-    + (lens ? 2 * Math.log2(2 / 1.8) : 0)
+    + (tele ? 2 * Math.log2(2 / 1.8) : 0)
   const blur = [4.5, 0.9, 0.22][shutter]!
   const advice = ev > .5
     ? iso ? '过亮，先降低 ISO，再检查车窗有没有细节。' : '过亮，保持自然拖影可换更强的 ND。'
@@ -22,7 +30,7 @@ export function ExposureTriangleInteractive() {
   return (
     <div className="space-y-4">
       <div className="vf-corners overflow-hidden rounded-xl bg-ink text-white">
-        <svg viewBox="0 0 360 186" role="img" aria-label="曝光模拟，列车驶过站台，远处有灯光">
+        <svg viewBox={!dual && lens ? '90 46.5 180 93' : '0 0 360 186'} className="aspect-[360/186] w-full" role="img" aria-label="曝光模拟，列车驶过站台，远处有灯光">
           <defs>
             <linearGradient id={id} x2="0" y2="1">
               <stop stopColor="#334675"/><stop offset=".75" stopColor="#ffb37b"/>
@@ -30,7 +38,7 @@ export function ExposureTriangleInteractive() {
             <filter id={id+'motion'} x="-50%" width="200%">
               <feGaussianBlur stdDeviation={`${blur} 0`}/>
             </filter>
-            <filter id={id+'bokeh'}><feGaussianBlur stdDeviation={lens ? 3 : .6}/></filter>
+            <filter id={id+'bokeh'}><feGaussianBlur stdDeviation={tele ? 3 : .6}/></filter>
             <filter id={id+'grain'}><feTurbulence baseFrequency=".73" numOctaves="2" stitchTiles="stitch"/></filter>
           </defs>
           <g style={{ filter: `brightness(${2 ** Math.max(-2.5, Math.min(ev * .6, 2.7))})` }}>
@@ -38,7 +46,7 @@ export function ExposureTriangleInteractive() {
             <g filter={`url(#${id}bokeh)`}>
               <path d="M0 89V48h30v26h20V39h22v17h22v28h52V52h41v21h34V29h38v34h15v-9h37v23h23V40h26v120H0" fill="#27334b"/>
               {Array.from({ length: 15 }, (_, i) => (
-                <circle key={i} cx={i*25+5} cy={55+(i*13)%30} r={lens ? 10 : 3} fill={i%3 ? '#ffe8a0' : '#8be1ff'} stroke="#fff" opacity=".86"/>
+                <circle key={i} cx={i*25+5} cy={55+(i*13)%30} r={tele ? 10 : 3} fill={i%3 ? '#ffe8a0' : '#8be1ff'} stroke="#fff" opacity=".86"/>
               ))}
             </g>
             <path fill="#1a2132" d="M0 143h360v43H0z"/>
@@ -58,7 +66,7 @@ export function ExposureTriangleInteractive() {
         </div>
         <div className="flex justify-between gap-1 px-6 pt-2 pb-5 text-xs">
           <span>拖影 · {['自然', '轻微', '凝固'][shutter]}</span>
-          <span>虚化 · {lens ? '强' : '弱'}</span><span>噪点 · {['低', '中', '高'][iso]}</span>
+          <span>虚化 · {tele ? '强' : '弱'}</span><span>噪点 · {['低', '中', '高'][iso]}</span>
         </div>
       </div>
       <div className="px-2">
@@ -86,7 +94,8 @@ export function ExposureTriangleInteractive() {
       </div>
       <p aria-live="polite" className="rounded-xl bg-elevated p-3 text-sm leading-6">
         {advice}{shutter > 0 && '高速快门会让动作更分明。'}{iso > 0 && '暗部颗粒增多，试着补光。'}
-        <span className="mt-1 block text-xs text-secondary">固定光线示意，以 20mm、1/50s、ISO 100、ND16 为 0EV。</span>
+        <span className="mt-1 block text-xs text-secondary">固定光线示意，以 {wide}、1/50s、ISO 100、ND16 为 0EV。</span>
+        {!dual && <span className="mt-1 block text-xs text-secondary">{crop} 是无损裁切，两档均为 f/2.0，曝光不变。想虚化背景，先靠近主体、拉开人与背景的距离，再裁切构图。</span>}
       </p>
     </div>
   )

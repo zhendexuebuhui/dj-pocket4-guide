@@ -1,14 +1,28 @@
 import { ArrowLeft, ArrowRight, Check, CircleCheck, Clapperboard, Scissors } from 'lucide-react'
-import { LEARNING_CHAPTERS } from '../../data/chapters'
+import { getDeviceProfile } from '../../data/deviceProfiles'
+import { formatChapterText, getChapterSection, LEARNING_CHAPTERS } from '../../data/chapters'
 import { SHOT_CARDS } from '../../data/shotCards'
-import type { ChapterSection, ChapterWidgetKind, LearningChapter } from '../../types/guide'
+import type { ChapterSection, ChapterWidgetKind, DeviceModel, FocalUnit, LearningChapter } from '../../types/guide'
 import { Pocket4AnatomySvg } from '../diagrams/Pocket4AnatomySvg'
 import { ExposureTriangleInteractive } from '../diagrams/ExposureTriangleInteractive'
 import { DualLensCompareWidget } from '../diagrams/DualLensCompareWidget'
 import { SixShotCoverageWidget } from '../diagrams/SixShotCoverageWidget'
 import { TroubleshootingList } from '../tools/FieldToolkitView'
 
-interface ChapterReaderProps {
+interface CameraSettings {
+  deviceModel: DeviceModel
+  focalUnit: FocalUnit
+}
+
+export function DeviceBanner({ deviceModel }: { deviceModel: DeviceModel }) {
+  const profile = getDeviceProfile(deviceModel)
+  return <p className="mt-3 flex flex-wrap items-center gap-x-1 rounded-lg bg-elevated px-3 py-2 text-xs leading-5 text-secondary">
+    <span>当前机型：<b className="text-primary">{profile.fullName}</b></span>
+    <span>· {profile.dynamicRangeStops}档 {profile.logProfile} · {profile.storageGb}GB</span>
+  </p>
+}
+
+interface ChapterReaderProps extends Partial<CameraSettings> {
   chapter: LearningChapter
   completed: boolean
   onBack: () => void
@@ -25,10 +39,10 @@ const labs = {
   'six-shot-coverage': { title: '黄金 6 镜分镜板', Widget: SixShotCoverageWidget },
 }
 
-function ChapterLab({ kind, onJump }: { kind: ChapterWidgetKind; onJump?: () => void }) {
+function ChapterLab({ kind, onJump, ...camera }: CameraSettings & { kind: ChapterWidgetKind; onJump?: () => void }) {
   if (kind === 'troubleshooting') return (
     <div className="space-y-4">
-      <TroubleshootingList/>
+      <TroubleshootingList {...camera}/>
       {onJump && <button type="button" className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-rec font-bold text-ink" onClick={onJump}>
         打开现场工具 <ArrowRight size={17}/>
       </button>}
@@ -38,12 +52,17 @@ function ChapterLab({ kind, onJump }: { kind: ChapterWidgetKind; onJump?: () => 
   return (
     <section className="rounded-2xl border border-subtle bg-surface p-3 sm:p-5">
       <h2 className="mb-4 flex items-center gap-3 font-bold"><span className="font-mono-tech text-xs text-rec-label">LAB</span>{title}</h2>
-      <Widget/>
+      {kind === 'six-shot-coverage' && camera.deviceModel === 'pocket-4' && (
+        <p className="mb-3 text-sm leading-6 text-secondary">
+          在标准版上拍第 03、05 镜时，用 {camera.focalUnit === 'zoom' ? '2×' : '40mm'} 无损裁切，走近一些，让杯口或人物表情填满画面。
+        </p>
+      )}
+      <Widget {...camera}/>
     </section>
   )
 }
 
-function ReadingSection({ section, number }: { section: ChapterSection; number: number }) {
+function ReadingSection({ section, number, deviceModel }: { section: ChapterSection; number: number; deviceModel: DeviceModel }) {
   const { comparison } = section
   return (
     <section className="space-y-4 border-t border-strong pt-6">
@@ -56,7 +75,7 @@ function ReadingSection({ section, number }: { section: ChapterSection; number: 
           <p>{section.universalPrinciple}</p>
         </div>
         <div className="px-2">
-          <h3 className="mb-2 text-sm font-bold text-rec-label">Pocket 4P 双摄实操</h3>
+          <h3 className="mb-2 text-sm font-bold text-rec-label">{deviceModel === 'pocket-4p' ? 'Pocket 4P 双摄' : 'Pocket 4 单摄'}实操</h3>
           {section.menuPath && <p className="font-mono-tech mb-2 inline-block rounded-lg border border-tele/30 bg-tele/5 px-2 py-1 text-xs leading-5 text-tele">{section.menuPath}</p>}
           <p>{section.pocket4pPractice}</p>
         </div>
@@ -85,7 +104,11 @@ function ReadingSection({ section, number }: { section: ChapterSection; number: 
   )
 }
 
-export function ChapterReader({ chapter, completed, onBack, onToggleComplete, onNavigate, onJumpToCard, onJumpToTools }: ChapterReaderProps) {
+export function ChapterReader({
+  chapter, completed, onBack, onToggleComplete, onNavigate, onJumpToCard, onJumpToTools,
+  deviceModel = 'pocket-4p', focalUnit = 'zoom',
+}: ChapterReaderProps) {
+  const format = (text: string) => formatChapterText(text, deviceModel, focalUnit)
   const index = LEARNING_CHAPTERS.findIndex(item => item.id === chapter.id)
   const previous = LEARNING_CHAPTERS[index-1]
   const next = LEARNING_CHAPTERS[index+1]
@@ -101,18 +124,19 @@ export function ChapterReader({ chapter, completed, onBack, onToggleComplete, on
         </button>
       </header>
       <div>
-        <h1 className="text-2xl leading-snug font-bold sm:text-3xl">{chapter.title}</h1>
-        <p className="mt-3 leading-7 text-secondary">{chapter.subtitle}</p>
+        <h1 className="text-2xl leading-snug font-bold sm:text-3xl">{format(chapter.title)}</h1>
+        <p className="mt-3 leading-7 text-secondary">{format(chapter.subtitle)}</p>
+        <DeviceBanner deviceModel={deviceModel}/>
       </div>
-      {chapter.widget && chapter.widget !== 'troubleshooting' && <ChapterLab kind={chapter.widget}/>}
-      {chapter.sections.map((section, i) => <ReadingSection key={section.id} section={section} number={i+1}/>)}
-      {chapter.widget === 'troubleshooting' && <ChapterLab kind={chapter.widget} onJump={onJumpToTools}/>}
+      {chapter.widget && chapter.widget !== 'troubleshooting' && <ChapterLab deviceModel={deviceModel} focalUnit={focalUnit} kind={chapter.widget}/>}
+      {chapter.sections.map((section, i) => <ReadingSection key={section.id} deviceModel={deviceModel} section={getChapterSection(section, deviceModel, focalUnit)} number={i+1}/>)}
+      {chapter.widget === 'troubleshooting' && <ChapterLab deviceModel={deviceModel} focalUnit={focalUnit} kind={chapter.widget} onJump={onJumpToTools}/>}
       {onJumpToCard && related.length > 0 && <section>
         <h2 className="mb-3 flex items-center gap-2 font-bold"><Clapperboard size={18}/>跟着示例练一遍</h2>
         <div className="flex flex-wrap gap-2">
           {related.map(card => <button type="button" key={card.id} onClick={() => onJumpToCard(card.id)}
             className="flex min-h-11 items-center gap-2 rounded-full border border-strong bg-surface px-4 text-sm text-wide">
-            {card.title}<ArrowRight size={15}/>
+            {format(card.title)}<ArrowRight size={15}/>
           </button>)}
         </div>
       </section>}

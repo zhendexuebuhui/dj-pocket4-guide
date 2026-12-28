@@ -1,25 +1,34 @@
 import { useId, useState } from 'react'
 import lakeside from '../../assets/lakeside.svg'
+import { getDeviceProfile } from '../../data/deviceProfiles'
+import type { DeviceModel, FocalUnit } from '../../types/guide'
 
-const parts = [
-  { name: '广角主摄', x: 140, y: 43, top: 39, left: true, detail: '20mm f/2.0 · 1 英寸 LOFIC。先用 1× 交代地点，需要 4K/240fps 时也选它。' },
-  { name: '光学中焦', x: 180, y: 87, top: 84, left: false, detail: '60mm f/1.8 · 1/1.28 英寸。按到 3×，让人离开背景，点按眼睛附近确认合焦。' },
-  { name: '三轴云台', x: 115, y: 116, top: 121, left: true, detail: '补偿水平、俯仰和横滚转动。握住手柄，避开活动臂。关机后等云台自动锁定再收纳。' },
-  { name: '旋转屏', x: 219, y: 182, top: 171, left: false, detail: '转动 2.0 英寸触摸屏，确认横竖构图。左滑看 Pro 参数，下滑检查云台和自定义按键。' },
-  { name: 'Zoom 键', x: 142, y: 238, top: 221, left: true, detail: '普通录像下左键单击 1× 与 3× 互切，双击到 6×。长按平滑推近，想留 40mm 就在 2× 松手。' },
-  { name: '自定义 C', x: 179, y: 238, top: 250, left: false, detail: '右键长按拉远。下滑核对单击切摇杆模式、双击回中、三击锁云台的映射，先按本机设置试一遍。' },
-  { name: '5D 摇杆', x: 142, y: 277, top: 297, left: true, detail: '轻推微调云台方向，松开停住。开拍前推一下，看当前控制的是构图还是变焦。' },
-  { name: '手柄存储', x: 199, y: 330, top: 341, left: false, detail: '内置 103GB，microSD 最高 1TB。确认写入位置和剩余时长，握机时留出收音孔。' },
-]
-
-export function Pocket4AnatomySvg() {
+export function Pocket4AnatomySvg({ deviceModel = 'pocket-4p', focalUnit = 'zoom' }: {
+  deviceModel?: DeviceModel
+  focalUnit?: FocalUnit
+}) {
+  const profile = getDeviceProfile(deviceModel)
+  const dual = profile.hasTelephoto
+  const focal = (zoom: number) => focalUnit === 'zoom' ? `${zoom}×` : `${zoom * 20}mm`
+  const zoomKeys = profile.zoomKeyDefault.replace(' 无损', '').replace(/(\d+)×/g, (_, n) => focal(Number(n)))
+  const parts = [
+    { name: '广角主摄', x: 140, y: dual ? 43 : 52, top: 39, left: true, detail: `${focal(1)} f/2.0 · 1 英寸${dual ? ' LOFIC' : ''}。先拍全景交代地点，需要 4K/240fps 时也选它。` },
+    dual ? { name: '光学中焦', x: 180, y: 87, top: 84, left: false, detail: `${focal(3)} f/1.8 · 1/1.28 英寸。让人离开背景，点按眼睛附近确认合焦。` }
+      : { name: '无损裁切', x: 178, y: 78, top: 84, left: false, detail: `${focal(2)} 无损裁切使用主摄中心区域，光圈仍为 f/2.0。广角拍逆光时可用 14 档 D-Log 保留明暗细节。` },
+    { name: '三轴云台', x: 115, y: 116, top: 121, left: true, detail: '补偿水平、俯仰和横滚转动。握住手柄，避开活动臂。关机后等云台自动锁定再收纳。' },
+    { name: '旋转屏', x: 219, y: 182, top: 171, left: false, detail: `转动 2.0 英寸触摸屏，确认横竖构图。框选人物启动 ${profile.activeTrackName}，等跟踪框稳定后再走。` },
+    { name: 'Zoom 键', x: 142, y: 238, top: 221, left: true, detail: `普通录像下，${zoomKeys}。长按平滑推近，到目标景别松手。` },
+    { name: '自定义 C', x: 179, y: 238, top: 250, left: false, detail: '右键长按拉远。下滑核对单击切摇杆模式、双击回中、三击锁云台的映射，先按本机设置试一遍。' },
+    { name: '5D 摇杆', x: 142, y: 277, top: 297, left: true, detail: '轻推微调云台方向，松开停住。开拍前推一下，看当前控制的是构图还是变焦。' },
+    { name: '手柄存储', x: 199, y: 330, top: 341, left: false, detail: `内置 ${profile.storageGb}GB，microSD 最高 1TB。确认写入位置和剩余时长，握机时留出收音孔。` },
+  ]
   const [index, setIndex] = useState(0)
   const part = parts[index]!
   const id = useId()
   return (
     <figure>
       <div className="relative mx-auto aspect-[320/380] w-full max-w-sm" role="group" aria-label="点选机身部件">
-        <svg viewBox="0 0 320 380" className="size-full" role="img" aria-label="双摄云台、横置旋转屏和手柄按键位置示意">
+        <svg viewBox="0 0 320 380" className="size-full" role="img" aria-label={`${dual ? "双摄" : "单摄"}云台、横置旋转屏和手柄按键位置示意`}>
           <defs>
             <linearGradient id={id}>
               <stop stopColor="#545c68"/><stop offset=".16" stopColor="#30353e"/><stop offset=".75" stopColor="#181c24"/><stop offset="1" stopColor="#414957"/>
@@ -35,7 +44,7 @@ export function Pocket4AnatomySvg() {
           <g fill={`url(#${id})`} stroke="#626b79">
             <path d="M119 50h-10v57q0 33 34 33h32v-19h-36q-12 0-12-15V50z"/>
             <rect x="104" y="42" width="29" height="40" rx="9"/>
-            <rect x="130" y="11" width="60" height="104" rx="20"/>
+            <rect x="130" y={dual ? 11 : 30} width="60" height={dual ? 104 : 68} rx="20"/>
             <rect x="139" y="120" width="42" height="28" rx="9"/>
             <rect x="120" y="144" width="80" height="222" rx="15"/>
             <rect x="93" y="143" width="134" height="81" rx="11"/>
@@ -45,10 +54,10 @@ export function Pocket4AnatomySvg() {
             <circle cx="179" cy="277" r="12" stroke="#ff6a2b" strokeWidth="2"/>
             <rect x="194" y="311" width="4" height="34" rx="2" fill="#101216"/>
           </g>
-          {[43, 87].map((cy, i) => (
+          {(dual ? [43, 87] : [64]).map((cy, i) => (
             <g key={cy}>
-              <circle cx="160" cy={cy} r={22-i*3} fill="#080b12" stroke={index === i ? '#ff6a2b' : i ? '#a78bfa' : '#22d3ee'}/>
-              <circle cx="160" cy={cy} r={17-i*3} fill={`url(#${id}glass)`}/>
+              <circle cx="160" cy={cy} r={dual ? 22-i*3 : 25} fill="#080b12" stroke={index === i ? '#ff6a2b' : i ? '#a78bfa' : '#22d3ee'}/>
+              <circle cx="160" cy={cy} r={dual ? 17-i*3 : 20} fill={`url(#${id}glass)`}/>
               <circle cx="155" cy={cy-6} r="3" fill="#c4efff" opacity=".58"/>
             </g>
           ))}
@@ -57,7 +66,7 @@ export function Pocket4AnatomySvg() {
           <circle cx="112" cy="162" r="3" fill="#ff6a2b"/>
           <g textAnchor="middle" fill="white" fontSize="9" className="font-mono-tech">
             <text x="142" y="241">Z</text><text x="179" y="241">C</text>
-            <text x="160" y="336" fill="#a0abba" letterSpacing="2">4P</text>
+            <text x="160" y="336" fill="#a0abba" letterSpacing="2">{dual ? '4P' : '4'}</text>
           </g>
           {parts.map(({ x, y, top, left, name }, i) => (
             <path key={name} d={`M${left ? 78 : 242} ${top}H${left ? 87 : 233}L${x} ${y}`} fill="none"
@@ -73,6 +82,7 @@ export function Pocket4AnatomySvg() {
         ))}
       </div>
       <figcaption aria-live="polite" className="rounded-xl bg-elevated p-4 text-sm leading-6">
+        <span className="mb-1 block text-xs text-secondary">{profile.storageGb}GB · {profile.activeTrackName}</span>
         <b className="text-rec-label">0{index + 1}　{part.name}</b>
         <p className="mt-1 text-secondary">{part.detail}</p>
       </figcaption>
