@@ -1,0 +1,13 @@
+{
+  "appid": "wx45f9eedf2442e888",
+  "projectname": "pocket-shoot-guide",
+  "miniprogramRoot": "dist/",
+  "compileType": "miniprogram",
+  "setting": {
+    "es6": false,
+    "postcss": false,
+    "minified": true,
+    "urlCheck": true,
+    "enhance": false
+  }
+}

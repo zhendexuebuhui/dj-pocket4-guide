@@ -2,7 +2,7 @@ import { useState, type ReactNode } from 'react'
 import { ChevronDown, CircleAlert, RotateCcw, Scissors } from 'lucide-react'
 import {
   calculateFieldExposure, calculateTimelapse, getPresetsForDevice, LIGHTING_OPTIONS, TIMELAPSE_SUBJECT_OPTIONS,
-  PRESHOOT_CHECKLIST, TROUBLESHOOTING_ITEMS,
+  getChecklistForDevice, TROUBLESHOOTING_ITEMS,
 } from '../../data/presets'
 import { formatFocalText, formatLensOpticPill, getDeviceProfile, resolveSingleLensForDevice } from '../../data/deviceProfiles'
 import type { DeviceModel, FocalUnit, LightingCondition, SingleLens, TimelapseCalculationInput, TimelapseSubject } from '../../types/guide'
@@ -190,17 +190,7 @@ export function TroubleshootingList({ deviceModel = 'pocket-4p', focalUnit = 'zo
 }
 
 function Checklist({ checkedChecklistIds, onToggleChecklistItem, onResetChecklist, deviceModel, focalUnit }: FieldToolkitViewProps & CameraSettings) {
-  const profile = getDeviceProfile(deviceModel)
-  const checklist = PRESHOOT_CHECKLIST.map(item => {
-    switch (item.id) {
-      case 'glass': return { ...item, label: profile.hasTelephoto ? item.label : '擦净主摄镜头' }
-      case 'filter': return { ...item, label: `检查${profile.filterTypeLabel}`, detail: profile.hasTelephoto ? item.detail : '对准主摄，确认吸牢、无暗角。入夜先摘下。' }
-      case 'color': return profile.hasTelephoto ? item : { ...item, detail: '对着主光下的灰卡定白平衡，同场景统一色彩模式。' }
-      case 'highlight': return { ...item, detail: formatFocalText(`20mm 和 ${profile.hasTelephoto ? '60mm' : '40mm'} 各看一次，白衣仍要看得出褶皱。`, deviceModel, focalUnit) }
-      case 'focus': return { ...item, detail: `用 ${profile.activeTrackName} 框选人物，让人走两步，确认跟踪框稳定且眼睛清晰。` }
-      default: return item
-    }
-  })
+  const checklist = getChecklistForDevice(deviceModel, focalUnit)
   const checked = new Set(checkedChecklistIds)
   const count = checklist.filter(item => checked.has(item.id)).length
   return <div className="grid items-start gap-7 md:grid-cols-2">

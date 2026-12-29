@@ -78,6 +78,20 @@ export const PRESHOOT_CHECKLIST: readonly ChecklistItem[] = [
   { id: 'copies', group: 'backup', label: '确认备份去向', detail: '约定收工后分存两处，抽查能播再清卡。' },
 ]
 
+export function getChecklistForDevice(deviceModel: DeviceModel, focalUnit: FocalUnit) {
+  const profile = getDeviceProfile(deviceModel)
+  return PRESHOOT_CHECKLIST.map(item => {
+    switch (item.id) {
+      case 'glass': return { ...item, label: profile.hasTelephoto ? item.label : '擦净主摄镜头' }
+      case 'filter': return { ...item, label: `检查${profile.filterTypeLabel}`, detail: profile.hasTelephoto ? item.detail : '对准主摄，确认吸牢、无暗角。入夜先摘下。' }
+      case 'color': return profile.hasTelephoto ? item : { ...item, detail: '对着主光下的灰卡定白平衡，同场景统一色彩模式。' }
+      case 'highlight': return { ...item, detail: formatFocalText(`20mm 和 ${profile.hasTelephoto ? '60mm' : '40mm'} 各看一次，白衣仍要看得出褶皱。`, deviceModel, focalUnit) }
+      case 'focus': return { ...item, detail: `用 ${profile.activeTrackName} 框选人物，让人走两步，确认跟踪框稳定且眼睛清晰。` }
+      default: return item
+    }
+  })
+}
+
 export const TROUBLESHOOTING_ITEMS: readonly TroubleshootingItem[] = [
   {
     id: 'flicker', symptom: '灯光频闪，画面有滚动条纹', cause: '快门采样与灯具明暗周期错开，调光 LED 尤其常见。',

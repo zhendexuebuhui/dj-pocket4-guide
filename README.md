@@ -6,9 +6,10 @@
 
 [![在线体验](https://img.shields.io/badge/立即在线打开-Pocket%20随身拍摄指南-FF6A2B?style=for-the-badge)](https://zhendexuebuhui.github.io/dj-pocket4-guide/)
 [![版本](https://img.shields.io/github/v/release/zhendexuebuhui/dj-pocket4-guide?style=for-the-badge&color=22D3EE&label=Release)](https://github.com/zhendexuebuhui/dj-pocket4-guide/releases)
+[![微信小程序](https://img.shields.io/badge/微信小程序-开发版已上传-07C160?style=for-the-badge)](#weapp)
 [![离线可用](https://img.shields.io/badge/PWA-支持手机桌面离线使用-10B981?style=for-the-badge)](#30-秒装进手机户外无网也能秒开)
 
-[立即在线体验](https://zhendexuebuhui.github.io/dj-pocket4-guide/) · [核心亮点](#核心功能一览) · [装进手机离线用](#30-秒装进手机户外无网也能秒开)
+[立即在线体验](https://zhendexuebuhui.github.io/dj-pocket4-guide/) · [核心亮点](#核心功能一览) · [微信小程序](#weapp) · [浏览器 PWA 离线安装](#30-秒装进手机户外无网也能秒开)
 
 <br />
 
@@ -26,7 +27,7 @@
 - **参数容易手忙脚乱**：大太阳下该装哪档 ND？切到长焦要不要调色彩？延时摄影要拍多久？
 - **拍回来 AI 剪不出大片**：素材缺少景别变化和前后留白，剪辑软件再聪明也只能拼成流水账。
 
-**Pocket 随身拍摄指南**把「现场 3 秒抄作业」和「系统打基础」装进同一个轻量网页里——支持手机浏览器一键添加到主屏幕，**完全离线可用**，让你在街头、山野或室内随时翻看，拍出更有后期潜力的高质量素材。
+**Pocket 随身拍摄指南**把「现场 3 秒抄作业」和「系统打基础」放在一起。用微信小程序随手查，或把浏览器 PWA 添加到主屏幕，出门前加载一次，到了现场就能离线看机位、查参数。
 
 ---
 
@@ -105,6 +106,41 @@
 
 ---
 
+<a id="weapp"></a>
+
+## 微信小程序版（微信即点即用 · 离线秒开）
+
+拍之前先看一遍怎么走位，到了现场再算该装哪档 ND。微信里点开就能用，无需单独下载安装 App。下次从微信聊天列表下拉，在「最近使用」里就能找回。
+
+<table>
+  <tr>
+    <td width="25%" align="center">
+      <img src="./docs/media/weapp-cards-dark.png" alt="微信小程序暗夜监看模式下的快速示例和 3D 机位预览" width="100%" />
+      <br /><sub><b>暗夜监看</b></sub>
+    </td>
+    <td width="25%" align="center">
+      <img src="./docs/media/weapp-detail-3d.gif" alt="微信小程序中迈克尔·贝式 180° 环绕的 3D 轨迹演练" width="100%" />
+      <br /><sub><b>180° 环绕演练</b></sub>
+    </td>
+    <td width="25%" align="center">
+      <img src="./docs/media/weapp-cards-daylight.png" alt="微信小程序户外强光模式下的暖白卡片和浅色导航栏" width="100%" />
+      <br /><sub><b>户外强光</b></sub>
+    </td>
+    <td width="25%" align="center">
+      <img src="./docs/media/weapp-tools-nd.png" alt="微信小程序在晴天日光下推荐 ND64 和 1/50s 快门" width="100%" />
+      <br /><sub><b>ND 速算</b></sub>
+    </td>
+  </tr>
+</table>
+
+- **40 张卡共用一张画布**，分批生成 3D 预览。点进详情就能播放轨迹，跟着「起幅 → 运镜 → 节奏 → 落幅」练一遍。
+- **两端共用同一套拍摄数据和 [视觉规范](./DESIGN.md)**。从 8 章互动课里的[曝光实验室](./docs/media/weapp-learn-lab.png)到现场工具箱，机型、焦段和双主题的切换方式都一样。
+- **小程序包仅 544.1 KB**，无需后端服务。首次联网打开后，只要微信保留了本地缓存，没信号也能翻卡、看课和速算。
+
+**上线进度**　`v0.2.0` 开发版已上传，备案审核中。正式发布后，在微信搜索 **「Pocket 随身拍摄指南」** 即可直达。现在可先用[网页版](https://zhendexuebuhui.github.io/dj-pocket4-guide/)，开发者也可按文末步骤构建后，用微信开发者工具导入 `miniprogram/` 本地体验。
+
+---
+
 ## 30 秒装进手机（户外无网也能秒开）
 
 无需下载安装包，直接把在线网页变成手机里的独立 App：
@@ -119,13 +155,24 @@
 <details>
 <summary>开发者与贡献者入口（本地预览与工程文档）</summary>
 
+**Web / PWA**
+
 ```bash
 npm install
 npm run dev       # 本地预览
+npm run typecheck # 类型检查
 npm test          # 运行全部自动化测试
 npm run build     # 生产打包
 ```
 
-详细技术栈、Pocket 4 / 4P 设备规格基线与部署流程请参阅 [AGENTS.md](./AGENTS.md)。
+**微信小程序**
+
+```bash
+cd miniprogram && npm ci && npm run build:weapp && npm run check:weapp
+```
+
+用微信开发者工具导入仓库下的 `miniprogram/` 目录，点击「编译」即可预览。开发时可运行 `npm run dev:weapp` 持续编译，提交前在该目录运行 `npm run typecheck`。
+
+详见[小程序开发与验收](./miniprogram/README.md)、[双端视觉规范](./DESIGN.md)和[设备规格基线与部署流程](./AGENTS.md)。
 
 </details>

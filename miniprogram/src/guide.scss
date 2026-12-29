@@ -1,0 +1,36 @@
+// Lab diagrams have fixed proportions, with adaptive margins on small screens.
+.scene { padding-top: 56.25%; border-radius: 10px; overflow: hidden; margin: 12px 0; }
+.scale { position: relative; }
+.scale view { position: absolute; width: 6px; margin-left: -3px; }
+.handles { display: grid; grid-template-columns: 1fr 2fr 1fr; text-align: center; font-size: 12px; border-radius: 6px; overflow: hidden; background: var(--bg-elevated); }
+.handles text { padding: 7px 0; }
+.body-map {
+  position: relative; max-width: 370px; height: 330px; margin: 10px auto;
+  border-radius: 10px; background: var(--bg-canvas);
+  background-image: radial-gradient(var(--border-strong) 1px,transparent 1px);
+  background-size: 14px 14px;
+}
+.grip, .arm, .optics, .display {
+  position: absolute; left: 50%; transform: translateX(-50%); border: 1px solid var(--text-muted);
+  background: linear-gradient(95deg,#545c68,#282f39 25%,#141b29 74%,#414957);
+}
+.grip { width: 69px; height: 223px; top: 98px; border-radius: 16px; }
+.arm { width: 92px; height: 22px; top: 88px; border-radius: 9px; }
+.optics { width: 65px; height: 87px; top: 7px; border-radius: 21px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; }
+.glass { width: 34px; height: 34px; border: 2px solid #657480; border-radius: 50%; background: radial-gradient(circle at 37% 32%,#bce8fb,#173747 14%,#090b15 58%,#535378); }
+.glass.second { border-color: #9a90b5; }
+.display { top: 120px; width: 36%; max-width: 123px; height: 65px; border: 5px solid #293241; border-radius: 10px; background: linear-gradient(#5172a0,#ffa369 49%,#266077 50%,#2b374e); }
+.focus { margin: 19px auto; width: 21px; height: 24px; border: 1px solid #faf4e3; }
+.keys, .stick, .record { position: absolute; }
+.keys { top: 103px; display: flex; width: 100%; justify-content: space-evenly; }
+.keys text, .stick, .record { width: 22px; height: 22px; line-height: 22px; text-align: center; border: 1px solid var(--text-muted); border-radius: 50%; background: var(--bg-elevated); font-size: 11px; }
+.stick { top: 141px; left: 6px; box-shadow: inset 0 0 0 4px var(--border-strong); }
+.record { top: 141px; right: 6px; background: var(--accent-rec); }
+.hotspot { position: absolute; display: flex; align-items: center; height: 44px; width: calc(50% - 30px); font-weight: bold; font-size: 11px; white-space: nowrap; gap: 3px; color: var(--text-secondary); }
+.left { left: 3px; }
+.right { right: 3px; flex-direction: row-reverse; }
+.num { border-radius: 50%; background: var(--bg-elevated); text-align: center; height: 20px; width: 20px; line-height: 20px; border: 1px solid var(--border-strong); }
+.leader { flex: 1; height: 1px; background: currentColor; }
+.chosen { color: var(--rec-label); }
+.chosen .num { color: var(--ink); background: var(--accent-rec); }
+.chosen .leader { height: 2px; }
