@@ -10,13 +10,13 @@ import { CATEGORY_GROUPS, getCategoryLabel, isPortraitCategory } from './categor
 import { SHOT_CARDS } from './shotCards'
 
 const counts: Record<ShotCategoryId, number> = {
-  'portrait-1': 5, 'portrait-2': 4, 'portrait-group': 3,
-  city: 4, nature: 4, documentary: 3, indoor: 3, dynamic: 2, static: 2, creative: 10,
+  'portrait-1': 6, 'portrait-2': 4, 'portrait-group': 4,
+  city: 5, nature: 4, documentary: 3, indoor: 3, dynamic: 2, static: 2, creative: 10,
 }
 
-it('organizes 40 unique cards in eight groups and ten populated categories', () => {
-  expect(SHOT_CARDS).toHaveLength(40)
-  expect(new Set(SHOT_CARDS.map((card) => card.id)).size).toBe(40)
+it('organizes 43 unique cards in eight groups and ten populated categories', () => {
+  expect(SHOT_CARDS).toHaveLength(43)
+  expect(new Set(SHOT_CARDS.map((card) => card.id)).size).toBe(43)
   expect(CATEGORY_GROUPS).toHaveLength(8)
   const ids = CATEGORY_GROUPS.flatMap((group) => group.children?.map((child) => child.id) ?? [group.id])
   expect(ids).toEqual(Object.keys(counts))
@@ -143,13 +143,13 @@ it('filters, favorites without opening, navigates within results, syncs steps an
   }
   mount(createElement(Gallery))
   const articles = () => document.querySelectorAll('article')
-  expect(articles()).toHaveLength(40)
+  expect(articles()).toHaveLength(43)
   click('主角人物')
-  expect(articles()).toHaveLength(12)
+  expect(articles()).toHaveLength(14)
   click('单人 · 1人')
-  expect(articles()).toHaveLength(5)
+  expect(articles()).toHaveLength(6)
   click('3× 中焦')
-  expect(articles()).toHaveLength(2)
+  expect(articles()).toHaveLength(3)
   const search = document.querySelector<HTMLInputElement>('input[type=search]')!
   change(search, '中焦 跟随')
   expect(articles()).toHaveLength(1)
@@ -160,7 +160,10 @@ it('filters, favorites without opening, navigates within results, syncs steps an
   expect(document.body.style.overflow).toBe('hidden')
   click('下一张')
   expect(document.querySelector('#shot-title')?.textContent).toContain('眩晕变焦')
+  click('下一张')
+  expect(document.querySelector('#shot-title')?.textContent).toContain('飘雪逆光')
   expect(document.querySelector<HTMLButtonElement>('[aria-label=下一张]')?.disabled).toBe(true)
+  click('上一张')
   const slider = document.querySelector<HTMLInputElement>('input[type=range]')!
   const steps = document.querySelectorAll<HTMLButtonElement>('ol button')
   act(() => steps[2]!.click())
@@ -298,7 +301,7 @@ it.each([
 it('finds cards by either focal notation and by creative technique', () => {
   mount(createElement(QuickCardsView, { favoriteCardIds: [], onToggleFavorite: vi.fn() }))
   const search = document.querySelector<HTMLInputElement>('input[type=search]')!
-  for (const q of ['20mm','60mm','1x','2x','3x','4x','3×','慢门','王家卫','旋焦','盗梦空间','延时']) {
+  for (const q of ['20mm','60mm','1x','2x','3x','4x','3×','慢门','王家卫','旋焦','盗梦空间','延时','烟花','飘雪','跨年']) {
     change(search, q)
     expect(document.querySelectorAll('article').length, q).toBeGreaterThan(0)
   }

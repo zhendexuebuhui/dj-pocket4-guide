@@ -44,11 +44,11 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-it('supports v2.0 3D/2D diagrams, Pocket 4/4P & zoom/mm switches, 40 cards, 8 chapters, and timelapse tools', () => {
+it('supports v2.0 3D/2D diagrams, Pocket 4/4P & zoom/mm switches, 43 cards, 8 chapters, and timelapse tools', () => {
   mount()
 
-  // 1. Default 40 cards, zoom mode, 3D view
-  expect(document.querySelectorAll('article')).toHaveLength(40)
+  // 1. Default 43 cards, zoom mode, 3D view
+  expect(document.querySelectorAll('article')).toHaveLength(43)
   expect(document.body.textContent).toContain('3D 透视')
   expect(document.body.textContent).toContain('1× 广角')
 
