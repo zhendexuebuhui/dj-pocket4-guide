@@ -9,7 +9,7 @@ import { themes } from '../../theme'
 
 export const previewId = 'card-preview-source'
 
-// Prefer short temporary paths so a filter change never resends 40 PNGs in setData.
+// Prefer short temporary paths so a filter change never resends all preview PNGs in setData.
 async function snapshot(node: Taro.Canvas) {
   try {
     const result = await Taro.canvasToTempFilePath({
@@ -29,7 +29,7 @@ export function usePreviews(cards: readonly ShotCard[]) {
   useDidHide(() => setVisible(false))
   useDidShow(() => setVisible(true))
 
-  // Only keep short native paths across settings (40 cards × 8 configurations).
+  // Only keep short native paths across settings (43 cards × 8 configurations).
   // Scope legacy data URLs to this list so a filter change cannot resend them all.
   const paths = useRef(new Map<string, string>())
   const key = [theme, deviceModel, focalUnit].join('|')

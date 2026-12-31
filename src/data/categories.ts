@@ -1,6 +1,7 @@
 import type { CategoryGroup, PortraitId, ShotCategoryId } from '../types/guide'
 
 export const CATEGORY_GROUPS: readonly CategoryGroup[] = [
+  { id: 'new-year', label: '跨年 · 新年', shortLabel: '跨年', badge: 'HOT' },
   {
     id: 'portrait', label: '主角人物', shortLabel: '人物',
     children: [

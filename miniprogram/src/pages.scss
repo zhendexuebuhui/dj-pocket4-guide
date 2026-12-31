@@ -7,9 +7,29 @@
 .search.focused { border-color: var(--accent-rec); }
 .search input { height: 44px; font-size: 16px; color: var(--text-primary); }
 .search .muted { font-size: 14px; }
-.lens-filter { margin-bottom: 16px; }
-.filters { white-space: nowrap; margin-bottom: 16px; }
-.filters .control { display: inline-flex; margin-right: 8px; padding: 0 12px; min-height: 40px; }
+.lens-filter { margin-bottom: 6px; }
+.filters { white-space: nowrap; margin-bottom: 16px; padding-top: 10px; }
+.filter-item { position: relative; display: inline-flex; margin-right: 8px; overflow: visible; }
+.filters .control { display: inline-flex; padding: 0 12px; min-height: 40px; }
+.hot-badge {
+  position: absolute;
+  top: -8px;
+  right: 6px;
+  z-index: 1;
+  padding: 2px 5px;
+  border-radius: 9999px;
+  background: var(--accent-rec);
+  color: var(--ink);
+  border: 1px solid var(--accent-rec);
+  box-shadow: 0 0 0 2px var(--bg-canvas);
+  font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0.04em;
+  pointer-events: none;
+}
+.hot-badge.active { background: var(--ink); color: var(--accent-rec); }
 .empty { padding: 48px 16px; text-align: center; }
 .empty .icon { margin: 0 auto 16px; }
 .screen .control.finish { margin-top: 16px; }

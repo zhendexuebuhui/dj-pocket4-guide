@@ -6,6 +6,7 @@ export type DiagramMode = '3d' | '2d'
 
 export type PortraitId = 'portrait-1' | 'portrait-2' | 'portrait-group'
 export type ShotCategoryId =
+  | 'new-year'
   | PortraitId
   | 'city'
   | 'nature'
@@ -20,12 +21,14 @@ export type CategoryGroup =
       id: 'portrait'
       label: string
       shortLabel: string
+      badge?: string
       children: readonly { id: PortraitId; label: string }[]
     }
   | {
       id: Exclude<ShotCategoryId, PortraitId>
       label: string
       shortLabel: string
+      badge?: string
       children?: never
     }
 

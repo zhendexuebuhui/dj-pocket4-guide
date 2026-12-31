@@ -12,7 +12,10 @@ import { Choices } from '../../components/GuideUI'
 import { openReader } from '../../routes'
 import { filterCards, type LensFilter } from './filter'
 
-const categories = [{ id: 'all', label: '全部' }, ...CATEGORY_GROUPS]
+const categories: readonly { id: string; label: string; badge?: string }[] = [
+  { id: 'all', label: '全部' },
+  ...CATEGORY_GROUPS,
+]
 const portraits = [{ id: 'all', label: '全部人物' }, ...(CATEGORY_GROUPS.find(g => g.id === 'portrait')?.children ?? [])]
 const title = 'Pocket 随身拍摄指南 · ' + SHOT_CARDS.length + ' 个运镜示例'
 
@@ -61,8 +64,13 @@ export default function Cards() {
     </View>
     <Choices variant="lens-filter" items={['all','wide','long'] as const} value={lens} select={setLens} label={key => labels[key]} />
     <ScrollView scrollX className="filters" showScrollbar={false}>
-      {categories.map(item => <Button key={item.id} className={'control ' + (category === item.id ? 'selected' : '')}
-        onClick={() => { select(item.id); setPeople('all') }}>{item.label}</Button>)}
+      {categories.map(item => (
+        <View key={item.id} className="filter-item">
+          <Button className={'control ' + (category === item.id ? 'selected' : '')}
+            onClick={() => { select(item.id); setPeople('all') }}>{item.label}</Button>
+          {item.badge && <Text className={'hot-badge' + (category === item.id ? ' active' : '')}>{item.badge}</Text>}
+        </View>
+      ))}
     </ScrollView>
     {category === 'portrait' && <Choices variant="people" items={portraits.map(p => p.id)} value={people} select={setPeople}
       label={id => id === 'portrait-group' ? '多人' : portraits.find(p => p.id === id)!.label.split(' · ').pop()!} />}

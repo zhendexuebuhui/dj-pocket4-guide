@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Search, SearchX, Star } from 'lucide-react'
-import { CATEGORY_GROUPS, isPortraitCategory } from '../../data/categories'
+import { CATEGORY_GROUPS, getCategoryLabel, isPortraitCategory } from '../../data/categories'
 import { SHOT_CARDS } from '../../data/shotCards'
 import { adaptShotParamsForDevice, formatFocalText, formatLensShort, resolveLensForDevice } from '../../data/deviceProfiles'
 import type { CategoryGroup, DeviceModel, FocalUnit, LensChoice, PortraitId, ShotCard } from '../../types/guide'
@@ -20,7 +20,8 @@ interface QuickCardsViewProps {
 const lensFilters = ['all', 'wide', 'long'] as const
 type Filter = typeof lensFilters[number]
 
-const pill = 'min-h-10 shrink-0 rounded-full border border-strong px-3 text-sm font-semibold text-secondary hover:text-primary aria-pressed:border-rec aria-pressed:bg-rec aria-pressed:text-ink'
+const pill = 'relative min-h-10 shrink-0 rounded-full border border-strong px-3 text-sm font-semibold text-secondary hover:text-primary aria-pressed:border-rec aria-pressed:bg-rec aria-pressed:text-ink'
+const categoryStrip = 'flex gap-2 overflow-x-auto pt-2.5 pb-1 px-1 -mx-1'
 const strip = 'flex gap-2 overflow-x-auto py-1 px-1 -mx-1'
 const portrait = CATEGORY_GROUPS.find((group) => group.id === 'portrait')
 
@@ -32,8 +33,8 @@ function matchesLens(lens: LensChoice, filter: Filter, device: DeviceModel) {
 
 const normalize = (text: string) => text.toLowerCase().replaceAll('×', 'x')
 const searchIndex = new Map(SHOT_CARDS.map((card) => {
-  const { title, summary, tags, params, aiRole } = card
-  const source = [title, summary, ...tags, params.gimbalLabel, params.lensLabel, params.shutterLabel,
+  const { title, summary, tags, params, aiRole, categoryId } = card
+  const source = [title, summary, ...tags, getCategoryLabel(categoryId), params.gimbalLabel, params.lensLabel, params.shutterLabel,
     params.gimbalMode, params.colorProfile, aiRole, params.activeTrack ? 'ActiveTrack 8.0' : ''].join(' ')
   const aliases = (['pocket-4', 'pocket-4p'] as const).flatMap((device) => [
     formatFocalText(source, device, 'zoom'), formatFocalText(source, device, 'mm'),
@@ -141,7 +142,7 @@ export function QuickCardsView({
           <Star size={16} fill={favoritesOnly ? 'currentColor' : 'none'} />收藏夹
         </button>
       </div>
-      <div className="mb-3 flex flex-col gap-3 md:flex-row">
+      <div className="mb-1.5 flex flex-col gap-3 md:flex-row">
         <label className="flex min-h-11 flex-1 items-center gap-2 rounded-xl border border-strong bg-surface px-3 text-secondary focus-within:border-rec">
           <Search size={17} aria-hidden="true" />
           <input type="search" value={query} onChange={(e) => setQuery(e.currentTarget.value)}
@@ -157,12 +158,23 @@ export function QuickCardsView({
           ))}
         </div>
       </div>
-      <div role="group" aria-label="场景分类" className={strip}>
+      <div role="group" aria-label="场景分类" className={categoryStrip}>
         <button className={pill} type="button" aria-pressed={category === 'all'} onClick={() => setCategory('all')}>全部</button>
-        {CATEGORY_GROUPS.map((group) => (
-          <button className={pill} type="button" key={group.id} aria-pressed={category === group.id}
-            onClick={() => { setCategory(group.id); setPeople('all') }}>{group.label}</button>
-        ))}
+        {CATEGORY_GROUPS.map((group) => {
+          const active = category === group.id
+          return (
+            <button className={pill} type="button" key={group.id} aria-label={group.label} aria-pressed={active}
+              onClick={() => { setCategory(group.id); setPeople('all') }}>
+              {group.label}
+              {group.badge && (
+                <span aria-hidden="true"
+                  className={`font-mono-tech pointer-events-none absolute -top-2 right-1.5 rounded-full border border-rec px-1.5 py-0.5 text-[10px] leading-none font-bold tracking-wider ring-2 ring-canvas ${active ? 'bg-ink text-rec' : 'bg-rec text-ink'}`}>
+                  {group.badge}
+                </span>
+              )}
+            </button>
+          )
+        })}
       </div>
       {category === 'portrait' && (
         <div role="group" aria-label="人物数量" className={strip}>

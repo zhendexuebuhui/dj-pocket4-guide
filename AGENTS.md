@@ -8,7 +8,7 @@
 
 **Pocket 随身拍摄指南（`dj-pocket4-guide`）** 是一款移动端优先、支持离线安装（PWA）且零后端依赖的静态 Web 应用，面向 **DJI Osmo Pocket 4（标准版）** 与 **DJI Osmo Pocket 4P（Pro 双摄版）** 创作者，核心服务于两大现场目标：
 
-1. **前期拍出高潜力好素材**：通过 40 张带 **3D 第三人称立体机位图 / 2D 俯视图** 的快速示例卡、8 章互动系统课程与现场速算工具箱，降低复杂运镜与手动曝光门槛；
+1. **前期拍出高潜力好素材**：通过 43 张带 **3D 第三人称立体机位图 / 2D 俯视图** 的快速示例卡、8 章互动系统课程与现场速算工具箱，降低复杂运镜与手动曝光门槛；
 2. **赋能后期 AI 剪辑工作流**：每张卡片与学习章节均贯彻「前后 2 秒留白（Handles）」「黄金 6 镜景别覆盖」「色温/曝光一致」「动作切点与 J/L 剪辑」规范。
 
 ---
@@ -19,7 +19,7 @@
 - **样式系统**：Tailwind CSS v4（`@tailwindcss/vite`），由 `src/index.css` 的 CSS Custom Properties 统一驱动 **暗夜监看（`data-theme="dark"`）** 与 **户外强光（`data-theme="daylight"`）** 双主题
 - **图标与离线**：`lucide-react` + `vite-plugin-pwa`（Workbox 离线预缓存，相对路径 `base: './'` 以无痛适配 GitHub Pages 子路径部署）
 - **测试框架**：Vitest + jsdom
-- **零 WebGL 轻量化原则**：3D 机位图由纯 TypeScript + SVG 透视投影引擎（`src/components/diagrams/TopDownDiagram.tsx`）实现，**禁止引入 Three.js 等重型 WebGL 运行时**，确保移动端 40 张卡片流畅滚动与 PWA 离线包体积轻量（核心 JS gzip < 200 KB）
+- **零 WebGL 轻量化原则**：3D 机位图由纯 TypeScript + SVG 透视投影引擎（`src/components/diagrams/TopDownDiagram.tsx`）实现，**禁止引入 Three.js 等重型 WebGL 运行时**，确保移动端 43 张卡片流畅滚动与 PWA 离线包体积轻量（核心 JS gzip < 200 KB）
 
 ### 目录结构索引
 
@@ -32,8 +32,8 @@
 │   ├── types/guide.ts             # 全站锁定数据契约（6-DoF 3D 关键帧、机型、焦段单位、章节、工具）
 │   ├── data/
 │   │   ├── deviceProfiles.ts      # Pocket 4 / 4P 规格映射与 mm / 倍数 统一转换中心（唯一真相源）
-│   │   ├── categories.ts          # 8 大场景分类与主角人物 1/2/多人 细分
-│   │   ├── shotCards.ts           # 40 张全场景 3D 立体拍摄卡
+│   │   ├── categories.ts          # 9 大场景分类（含「跨年 · 新年」HOT 专题与主角人物 1/2/多人细分）
+│   │   ├── shotCards.ts           # 43 张全场景 3D 立体拍摄卡
 │   │   ├── chapters.ts            # 8 章系统学习内容（通用原理 / 实机操作 / AI 剪辑三层结构）
 │   │   └── presets.ts             # C1–C4 预设、10 项开机清单、6 大急救、ND 与延时速算算法
 │   ├── hooks/
@@ -104,7 +104,7 @@ npm run dev
 # 3. 严格 TypeScript 类型检查（必须 0 错误）
 npm run typecheck
 
-# 4. 全量自动化单元测试与端到端集成测试（Vitest，当前 200 项）
+# 4. 全量自动化单元测试与端到端集成测试（Vitest，当前 221 项）
 npm test
 
 # 5. 生产构建与 PWA Service Worker / Manifest 校验
