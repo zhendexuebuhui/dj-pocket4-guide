@@ -104,7 +104,7 @@ npm run dev
 # 3. 严格 TypeScript 类型检查（必须 0 错误）
 npm run typecheck
 
-# 4. 全量自动化单元测试与端到端集成测试（Vitest，当前 221 项）
+# 4. 全量自动化单元测试与端到端集成测试（Vitest，当前 224 项）
 npm test
 
 # 5. 生产构建与 PWA Service Worker / Manifest 校验

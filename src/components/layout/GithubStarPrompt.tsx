@@ -8,7 +8,7 @@ type Preference = 'initial' | 'later' | 'visited'
 const isPreference = (value: unknown): value is Preference =>
   value === 'initial' || value === 'later' || value === 'visited'
 
-export function GithubStarPrompt() {
+export function GithubStarPrompt({ suppressed = false }: { suppressed?: boolean } = {}) {
   const [preference, setPreference] = useLocalStorage<Preference>(
     'pocket4p.githubStarPrompt', 'initial', isPreference,
   )
@@ -24,7 +24,7 @@ export function GithubStarPrompt() {
     return () => window.clearTimeout(timer)
   }, [preference, phase, setPreference])
 
-  if (phase !== 'visible' || preference === 'visited') return null
+  if (suppressed || phase !== 'visible' || preference === 'visited') return null
 
   return (
     <div className="pointer-events-none fixed inset-x-0 top-[calc(4.5rem+env(safe-area-inset-top,0px))] z-30 px-3">

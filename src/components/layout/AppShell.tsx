@@ -1,8 +1,10 @@
 import type { ReactNode } from 'react'
 import { BookOpen, Clapperboard, Moon, SlidersHorizontal, Sun } from 'lucide-react'
 import { getDeviceProfile } from '../../data/deviceProfiles'
+import { usePwaUpdate } from '../../hooks/usePwaUpdate'
 import type { AppTab, DeviceModel, FocalUnit, ThemeMode } from '../../types/guide'
 import { GithubStarPrompt, repositoryUrl } from './GithubStarPrompt'
+import { PwaUpdateBanner, PwaVersionFooter } from './PwaUpdatePrompt'
 
 const tabs = [
   { id: 'cards', label: '快速示例', icon: Clapperboard },
@@ -30,6 +32,7 @@ export function AppShell({
   deviceModel = 'pocket-4p', onDeviceModelChange, focalUnit = 'zoom', onFocalUnitChange,
 }: AppShellProps) {
   const profile = getDeviceProfile(deviceModel)
+  const pwa = usePwaUpdate()
   const daylight = theme === 'daylight'
   const ThemeIcon = daylight ? Moon : Sun
   const targetTheme = daylight ? '暗夜' : '强光'
@@ -79,10 +82,12 @@ export function AppShell({
           </a>
         </div>
       </header>
-      <GithubStarPrompt />
+      <PwaUpdateBanner pwa={pwa} />
+      <GithubStarPrompt suppressed={pwa.showBanner} />
 
       <main className="safe-inline safe-bottom-content mx-auto max-w-5xl px-4 pt-4 pb-28">
         {children}
+        <PwaVersionFooter pwa={pwa} />
       </main>
 
       <nav aria-label="主导航" className="glass bottom-nav fixed inset-x-0 z-20 mx-auto grid grid-cols-3 rounded-full border border-strong p-1.5">
