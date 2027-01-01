@@ -9,10 +9,8 @@ import Shell from '../../components/Shell'
 import Icon from '../../components/Icon'
 import { previewId, usePreviews } from './usePreviews'
 import { openReader } from '../../routes'
-import { filterCards, type LensFilter } from './filter'
+import { filterCards } from './filter'
 
-const HERO_CARD_ID = 'p1-hero-orbit'
-const lensFilters: readonly LensFilter[] = ['all', 'wide', 'long']
 const categories: readonly { id: string; label: string }[] = [
   { id: 'all', label: '全部' },
   ...CATEGORY_GROUPS,
@@ -33,22 +31,13 @@ export default function Cards() {
   const [category, select] = useState('all')
   const [people, setPeople] = useState('all')
   const [saved, setSaved] = useState(false)
-  const [lens, setLens] = useState<LensFilter>('all')
 
-  const isFiltered = Boolean(query.trim() || saved || lens !== 'all' || category !== 'all')
+  const isFiltered = Boolean(query.trim() || saved || category !== 'all')
   const favorites = saved ? favoriteCardIds : undefined
-  const rawCards = useMemo(() => filterCards(query, category, people, lens, deviceModel, favorites),
-    [query, category, people, lens, deviceModel, favorites])
+  const cards = useMemo(() => filterCards(query, category, people, 'all', deviceModel, favorites),
+    [query, category, people, deviceModel, favorites])
 
-  const cards = useMemo(() => {
-    if (isFiltered || rawCards.length < 2) return rawCards
-    const heroIndex = rawCards.findIndex(c => c.id === HERO_CARD_ID)
-    if (heroIndex <= 0) return rawCards
-    return [rawCards[heroIndex]!, ...rawCards.slice(0, heroIndex), ...rawCards.slice(heroIndex + 1)]
-  }, [rawCards, isFiltered])
-
-  const showHero = !isFiltered && cards.length >= 2
-  const previews = usePreviews(cards, showHero ? HERO_CARD_ID : undefined)
+  const previews = usePreviews(cards)
 
   const rows = useMemo(() => cards.map(card => ({
     id: card.id,
@@ -58,28 +47,12 @@ export default function Cards() {
     params: adaptShotParamsForDevice(card.params, deviceModel, focalUnit),
   })), [cards, deviceModel, focalUnit])
 
-  const lensLabels: Record<LensFilter, string> = {
-    all: '全部',
-    wide: focalUnit === 'mm' ? '20mm' : '1×',
-    long: deviceModel === 'pocket-4'
-      ? (focalUnit === 'mm' ? '40mm' : '2×')
-      : (focalUnit === 'mm' ? '60mm' : '3×'),
-  }
-  const lensTone = lens === 'all' ? '' : (lens === 'long' && deviceModel === 'pocket-4p' ? ' tele-pill' : ' wide-pill')
-  const lensIcon = lens === 'all' ? 'aperture' : (lens === 'long' && deviceModel === 'pocket-4p' ? 'aperture-tele' : 'aperture-wide')
-
-  function cycleLens() {
-    const nextIdx = (lensFilters.indexOf(lens) + 1) % lensFilters.length
-    setLens(lensFilters[nextIdx]!)
-  }
-
   function resetAll() {
     search('')
     setSearchOpen(false)
     setSaved(false)
     select('all')
     setPeople('all')
-    setLens('all')
   }
 
   // Keep previous/next within the filtered list. Never include local filters in shares.
@@ -91,7 +64,7 @@ export default function Cards() {
     <View className="heading card-heading">
       <View className="inline">
         快速示例
-        {isFiltered && <Text className="count">匹配 {cards.length} 个</Text>}
+        <Text className="count">{isFiltered ? `匹配 ${cards.length} 个` : `${cards.length} 个`}</Text>
       </View>
       <Button className={'control favorites' + (saved ? ' warm' : '')} onClick={() => setSaved(!saved)}>
         <Icon name={saved ? 'saved' : 'favorite'} size={15} />收藏夹
@@ -122,11 +95,6 @@ export default function Cards() {
             onClick={() => setSearchOpen(true)}>
             <Icon name={query.trim() ? 'search-rec' : 'search'} size={17} />
             {!!query.trim() && <View className="search-dot" />}
-          </Button>
-          <Button ariaLabel={'切换焦段筛选，当前' + lensLabels[lens]} className={'control mono lens-cycle' + lensTone}
-            onClick={cycleLens}>
-            <Icon name={lensIcon} size={13} />
-            <Text>{lensLabels[lens]}</Text>
           </Button>
           <View className="filter-divider" />
           <ScrollView scrollX className="filters-scroll" showScrollbar={false}>
@@ -167,37 +135,11 @@ export default function Cards() {
     </View>}
 
     <View className="card-grid">
-      {rows.map((card, i) => {
-        const isHero = showHero && i === 0
+      {rows.map(card => {
         const p = card.params
         const src = previews.get(card.id)
         const favorite = favoriteCardIds.includes(card.id)
         const osd = formatOsdParams(p)
-
-        if (isHero) {
-          return <View key={card.id} className="panel card hero-card" onClick={() => openReader('detail', card.id, extra)}>
-            <View className="monitor preview">
-              {src && <Image className="thumbnail" mode="widthFix" lazyLoad src={src} />}
-            </View>
-            <View className="pad hero-pad">
-              <View className="card-title-row">
-                <Text className="title hero-title">{card.title}</Text>
-                {card.difficulty === '电影级' && <Text className="exc-badge">需练习</Text>}
-              </View>
-              <View className="copy">{card.summary}</View>
-              <View className="hero-osd-row">
-                <Text className="foot-osd mono">{osd}</Text>
-                <Button ariaLabel={favorite ? '取消收藏' : '收藏'} className={'control star hero-star' + (favorite ? ' warm' : '')}
-                  onClick={e => { e.stopPropagation(); toggle('favoriteCardIds', card.id) }}>
-                  <Icon name={favorite ? 'saved' : 'star'} size={19} />
-                </Button>
-              </View>
-              <Button className="control play hero-cta" onClick={e => { e.stopPropagation(); openReader('detail', card.id, extra) }}>
-                <Icon name="play" size={14} />演练 3D 轨迹
-              </Button>
-            </View>
-          </View>
-        }
 
         return <View key={card.id} className="panel card" onClick={() => openReader('detail', card.id, extra)}>
           <View className="monitor preview">

@@ -53,13 +53,13 @@ page { font-family: "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", "Microsof
   top: 0;
   z-index: 10;
   padding: 0 16px;
-  gap: 4px;
-  min-height: 64px;
+  gap: 6px;
+  min-height: 48px;
   background: var(--bg-surface);
   border-bottom: 1px solid var(--border-subtle);
   white-space: nowrap;
 }
-.brand { gap: 4px; font-weight: 900; font-size: 14px; letter-spacing: -.35px; }
+.brand { gap: 5px; font-weight: 900; font-size: 14px; letter-spacing: -.3px; }
 .rec-dot {
   width: 8px;
   height: 8px;
@@ -75,11 +75,11 @@ page { font-family: "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", "Microsof
   border: 1px solid var(--border-strong);
   background: var(--bg-surface);
 }
-.toolbar .switch .control { width: 40px; min-height: 40px; padding: 0; border-radius: 9999px; }
-.toolbar .control.theme { margin-left: auto; background: transparent; color: var(--text-primary); border-radius: 9999px; padding: 0; }
+.toolbar .switch .control { width: 36px; min-width: 36px; min-height: 32px; padding: 0; border-radius: 9999px; font-size: 12px; }
+.toolbar .control.theme { margin-left: auto; min-height: 36px; min-width: 36px; background: transparent; color: var(--text-primary); border-radius: 9999px; padding: 0; font-size: 13px; }
 @media (max-width: 367px) { .brand text { display: none; } }
-@media (min-width: 400px) { .toolbar { gap: 8px; } .brand { font-size: 16px; } }
-@media (min-width: 640px) { .toolbar .switch .control { width: 48px; } }
+@media (min-width: 400px) { .toolbar { gap: 8px; } .brand { font-size: 15px; } }
+@media (min-width: 640px) { .toolbar .switch .control { width: 40px; font-size: 13px; } }
 .content { margin: 0 auto; padding: 16px 16px calc(76px + env(safe-area-inset-bottom)); max-width: 660px; box-sizing: border-box; }
 .screen.detail .content { padding-bottom: calc(28px + env(safe-area-inset-bottom)); }
 .heading { font-size: 22px; font-weight: 700; margin-bottom: 12px; line-height: 1.3; }

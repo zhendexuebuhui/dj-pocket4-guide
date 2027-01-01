@@ -287,19 +287,15 @@ async function load(route, options = {}) {
 
 function verifyPreviews(thumbs, theme, deviceModel, focalUnit) {
   const { SHOT_CARDS, paintDiagram, themes, adaptShotParamsForDevice } = require('../dist/common.js')
-  const heroIdx = SHOT_CARDS.findIndex(c => c.id === 'p1-hero-orbit')
-  const ordered = heroIdx > 0
-    ? [SHOT_CARDS[heroIdx], ...SHOT_CARDS.slice(0, heroIdx), ...SHOT_CARDS.slice(heroIdx + 1)]
-    : SHOT_CARDS
   const expected = createCanvas(640,410)
   const ctx = expected.getContext('2d')
   ctx.scale(2,2)
-  assert.equal(thumbs.length, ordered.length)
-  for (const [index, card] of ordered.entries()) {
+  assert.equal(thumbs.length, SHOT_CARDS.length)
+  for (const [index, card] of SHOT_CARDS.entries()) {
     const { lens } = adaptShotParamsForDevice(card.params, deviceModel, focalUnit)
     paintDiagram(ctx, {
       diagram: card.diagram, lens, time: 0, rotation: 0, mode: '3d', deviceModel, focalUnit,
-      compact: true, showHeightOsd: index === 0 && card.id === 'p1-hero-orbit',
+      compact: true,
     }, themes[theme])
     const src = thumbs[index].p4
     const actual = src.startsWith('data:') ? digest(Buffer.from(src.split(',')[1], 'base64')) : previewImages.get(src)
@@ -318,10 +314,11 @@ async function main() {
   assert.ok(styleDark.includes('--accent-rec: #FF6A2B') && styleDark.includes('--rec-label: #FF6A2B'))
   assert.equal(JSON.stringify(cards.root).match(/"cl":"preview-source"/g)?.length, 1)
   assert.equal(cards.byClass('drawing'), undefined)
-  assert.ok(cards.contains('强光') && cards.contains('/icons/sun.png') && cards.contains('/icons/search.png'))
+  const themeBtn = cards.byClass('control theme')
+  assert.ok(themeBtn && themeBtn.cn.length === 1 && cards.contains('/icons/sun.png') && cards.contains('/icons/search.png'))
   assert.ok(cards.contains('跨年 · 新年') && !cards.contains('HOT'), 'No HOT badge')
-  assert.ok(!cards.contains('43 张'), 'Unfiltered title omits decorative count')
-  assert.ok(cards.byClass('panel card hero-card') && cards.contains('演练 3D 轨迹'), 'Hero card missing')
+  assert.ok(cards.contains('43 个'), 'Unfiltered title shows card count')
+  assert.equal(cards.byClass('panel card hero-card'), undefined, 'Uniform cards must not render hero-card')
   await until(ready, '43 native previews')
   assert.equal(exportsCount, 43)
   assert.ok(thumbs().every(t => t.cl === 'thumbnail' && t.p2 === 'widthFix' && t.p1))
@@ -333,18 +330,14 @@ async function main() {
   await checkIcons()
   assert.equal(JSON.parse(store).theme, 'dark')
   cards.share()
-  cards.tap('control star hero-star')
+  cards.tap('control star')
   await until(() => JSON.parse(store).favoriteCardIds.length === 1, 'Quick favorite')
   assert.equal(destination, undefined)
-  cards.tap('control star hero-star warm')
+  cards.tap('control star warm')
   await until(() => JSON.parse(store).favoriteCardIds.length === 0, 'Quick unfavorite')
-  // Cycle lens button: 全部 -> 1× -> 3× -> 全部
-  cards.tap('control mono lens-cycle')
-  await until(() => cards.byClass('control mono lens-cycle wide-pill') && cards.contains('匹配'), 'Lens cycle to wide')
-  cards.tap('control mono lens-cycle wide-pill')
-  await until(() => cards.byClass('control mono lens-cycle tele-pill'), 'Lens cycle to tele')
-  cards.tap('control mono lens-cycle tele-pill')
-  await until(() => cards.byClass('control mono lens-cycle') && !cards.contains('匹配'), 'Lens cycle back to all')
+  // Lens filter and focal unit toggle are hidden
+  assert.equal(cards.byClass('control mono lens-cycle'), undefined, 'Lens filter hidden')
+  assert.ok(!cards.contains('"v":"mm"'), 'Focal unit switch hidden')
   // Category & portrait sub-filters
   cards.tap('跨年 · 新年')
   await until(() => cards.contains('烟花盛放') && cards.contains('飘雪逆光') && cards.contains('跨年倒计时') && !cards.contains('电影感前推聚焦'), 'New Year filter')
@@ -373,26 +366,24 @@ async function main() {
   cards.tap('清空筛选')
   await until(() => cards.contains('倒退引导跟拍'), 'Reset all filters')
   await until(ready, 'Restore previews')
-  assert.ok(exportsCount <= 46, 'Only failed or non-hero variant paths may be regenerated')
+  assert.equal(exportsCount, 44, 'Only the one failed preview should be generated again')
   const darkUrls = thumbs().map(t => t.p4)
   const initialCount = exportsCount
   checkDiagrams(styleDark)
-  cards.tap('强光')
+  cards.tap('control theme')
   await until(() => cards.contains('/icons/moon-day.png') && exportsCount > initialCount, 'Daylight images')
-  assert.ok(cards.contains('暗夜') && cards.root.st.includes('--rec-label: #AC3700'))
+  assert.ok(cards.byClass('control theme').cn.length === 1 && cards.root.st.includes('--rec-label: #AC3700'))
   checkDiagrams(cards.root.st)
   cards.tap('4')
-  cards.tap('mm')
   const oldCount = exportsCount
   await until(() => ready() && exportsCount >= oldCount + 43, 'Updated thumbnails')
   assert.ok(thumbs().every(t => Number(t.p4.match(/shot-(\d+)/)?.[1]) > oldCount))
-  verifyPreviews(thumbs(), 'daylight', 'pocket-4', 'mm')
+  verifyPreviews(thumbs(), 'daylight', 'pocket-4', 'zoom')
   cards.tap('4P')
-  cards.tap('倍')
-  cards.tap('暗夜')
+  cards.tap('control theme')
   await until(() => cards.contains('/icons/sun.png') && ready(), 'Restore dark')
   assert.deepEqual(thumbs().map(t => t.p4), darkUrls, 'Previous setting should reuse native paths')
-  console.log('Verified 43 distinct preview URLs, Hero card, compact filter bar, both palettes, 2x PNGs, fallback and cache reuse')
+  console.log('Verified 43 distinct preview URLs, uniform cards, compact filter bar, both palettes, 2x PNGs, fallback and cache reuse')
 
   // Open standard card #1 (p1-dolly-in)
   cards.tap('panel card')
@@ -426,9 +417,8 @@ async function main() {
   detail.tap('收藏')
   await until(() => JSON.parse(store).favoriteCardIds.includes(url.searchParams.get('id')), 'Favorite missing')
   detail.tap('4')
-  detail.tap('mm')
   detail.tap('control theme')
-  await until(() => JSON.parse(store).theme === 'daylight' && labels.includes('40mm 2×'), 'Settings did not update')
+  await until(() => JSON.parse(store).theme === 'daylight' && labels.includes('2× f/2.0'), 'Settings did not update')
   detail.tap('control play')
   await until(() => JSON.stringify(detail.updates).includes('暂停'), 'Playback did not start')
   const frames = labels.length
@@ -500,12 +490,12 @@ async function main() {
   assert.ok(tools.byClass('underline-tabs') && tools.byClass('dial-box') && tools.byClass('ev-ribbon') && tools.byClass('shutter-disc'))
   assert.ok(tools.contains('vf-corners') && tools.contains('fov-card mono wide selected') && tools.contains('ND64'))
   assert.match(tools.root.cn[1].cn[3].st, /display:\s*none/)
-  tools.tap('60mm f/1.8')
+  tools.tap('3× f/1.8')
   tools.tap('240')
   await until(() => tools.contains('200fps'), 'Telephoto warning')
   assert.ok(tools.contains('fov-card mono tele selected'))
   tools.tap('4')
-  await until(() => tools.contains('慢动作不支持 40mm'), 'Crop warning')
+  await until(() => tools.contains('慢动作不支持 2×'), 'Crop warning')
   // Timelapse tab + interval dial + compression & filmstrip
   tools.tap('延时速算')
   await until(() => /display:\s*none/.test(tools.root.cn[1].cn[2].st), 'Hide ND calculator')

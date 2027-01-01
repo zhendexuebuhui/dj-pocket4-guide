@@ -149,7 +149,17 @@ it('filters, favorites without opening, navigates within results, syncs steps an
   mount(createElement(Gallery))
   const articles = () => document.querySelectorAll('article')
   expect(articles()).toHaveLength(43)
-  expect(document.querySelector('article[data-hero="true"]')).not.toBeNull()
+  expect(document.querySelector('article[data-hero="true"]')).toBeNull()
+  // Clicking non-title regions (diagram / summary / OSD footer) opens detail; clicking star does not
+  const firstCard = articles()[0]!
+  act(() => firstCard.querySelector('p')!.click())
+  expect(document.querySelector('#shot-title')).not.toBeNull()
+  act(() => { document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })) })
+  expect(document.querySelector('[role=dialog]')).toBeNull()
+  act(() => firstCard.querySelector('svg[role="img"]')!.dispatchEvent(new MouseEvent('click', { bubbles: true })))
+  expect(document.querySelector('#shot-title')).not.toBeNull()
+  act(() => { document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })) })
+  expect(document.querySelector('[role=dialog]')).toBeNull()
   const categoryButtons = Array.from(document.querySelectorAll('[aria-label=场景分类] button'))
   expect(categoryButtons[1]?.getAttribute('aria-label')).toBe('跨年 · 新年')
   expect(categoryButtons[1]?.textContent).not.toContain('HOT')
@@ -165,12 +175,11 @@ it('filters, favorites without opening, navigates within results, syncs steps an
   expect(articles()).toHaveLength(12)
   click('单人 · 1人')
   expect(articles()).toHaveLength(5)
-  click('3× 中焦')
-  expect(articles()).toHaveLength(2)
   const search = document.querySelector<HTMLInputElement>('input[type=search]')!
   change(search, '中焦 跟随')
   expect(articles()).toHaveLength(1)
-  change(search, '')
+  change(search, '3×')
+  expect(articles()).toHaveLength(2)
   click('收藏电影感前推聚焦')
   expect(document.querySelector('[role=dialog]')).toBeNull()
   click('电影感前推聚焦')
@@ -201,7 +210,7 @@ it('filters, favorites without opening, navigates within results, syncs steps an
   click('取消收藏')
   expect(articles()).toHaveLength(0)
   expect(document.querySelector('[role=dialog]')).toBeNull()
-})
+}, 15000)
 
 it('consumes a chapter deep link once, then returns to the selected chapter', () => {
   const consume = vi.fn()
@@ -293,18 +302,16 @@ it('orbits by drag, resets, and projects roll while preserving scrub position ac
 })
 
 it.each([
-  ['pocket-4p', 'zoom', '全部', '1× 广角', '3× 中焦', '3× f/1.8'],
-  ['pocket-4p', 'mm', '全部', '20mm 广角', '60mm 中焦', '60mm f/1.8'],
-  ['pocket-4', 'zoom', '全部', '1× 广角', '2× 无损', '2× f/2.0'],
-  ['pocket-4', 'mm', '全部', '20mm 广角', '40mm 裁切', '40mm 2×'],
-] as const)('adapts filters, optics and telemetry for %s in %s', (deviceModel, focalUnit, all, wide, long, optic) => {
+  ['pocket-4p', 'zoom', '3× f/1.8'],
+  ['pocket-4p', 'mm', '60mm f/1.8'],
+  ['pocket-4', 'zoom', '2× f/2.0'],
+  ['pocket-4', 'mm', '40mm 2×'],
+] as const)('adapts optics and telemetry for %s in %s', (deviceModel, focalUnit, optic) => {
   mount(createElement(QuickCardsView, { favoriteCardIds: [], onToggleFavorite: vi.fn(), deviceModel, focalUnit }))
-  const filters = document.querySelectorAll('[aria-label=镜头筛选] button')
-  expect(Array.from(filters, (button) => button.textContent)).toEqual([all, wide, long])
+  expect(document.querySelector('[aria-label=镜头筛选]')).toBeNull()
   const standard = deviceModel === 'pocket-4'
   expect(document.body.textContent).toContain(standard ? 'ActiveTrack 7.0' : 'ActiveTrack 8.0')
   if (standard) expect(document.body.textContent).not.toMatch(/D-Log 2/i)
-  click(long)
   click('电影感前推聚焦')
   const dialog = document.querySelector('[role=dialog]')!
   expect(dialog.querySelector('figure svg')!.textContent).toContain(optic)

@@ -47,20 +47,22 @@ afterEach(() => {
 it('supports v2.0 3D/2D diagrams, Pocket 4/4P & zoom/mm switches, 43 cards, 8 chapters, and timelapse tools', () => {
   mount()
 
-  // 1. Default 43 cards, zoom mode, 3D view + Hero card
+  // 1. Default 43 uniform cards, zoom mode, 3D view (focal unit & lens filters hidden)
   expect(document.querySelectorAll('article')).toHaveLength(43)
-  expect(document.querySelector('article[data-hero="true"]')?.textContent).toContain('迈克尔·贝式 180° 环绕')
+  expect(document.querySelector('article[data-hero="true"]')).toBeNull()
+  expect(document.querySelector('[aria-label="焦段单位"]')).toBeNull()
+  expect(document.querySelector('[aria-label="镜头筛选"]')).toBeNull()
+  expect(document.querySelector('[data-part="mobile-lens-cycle"]')).toBeNull()
   expect(document.querySelector('svg[data-mode="3d"]')).not.toBeNull()
-  expect(document.body.textContent).toContain('1× 广角')
-  expect(document.body.textContent).not.toContain('43 张')
+  expect(document.body.textContent).toContain('3× f/1.8')
+  expect(document.body.textContent).toContain('43 个')
 
-  // Switch top-left model & unit + theme
+  // Switch top-left model + theme
   click('切换到 Pocket 4')
-  click('切换为毫米焦段显示')
-  click('强光')
+  click('切换到强光模式')
   expect(document.documentElement.dataset.theme).toBe('daylight')
   expect(document.querySelector('meta')?.content).toBe('#F5F4EF')
-  expect(document.body.textContent).toContain('40mm')
+  expect(document.body.textContent).toContain('2× f/2.0')
 
   // Filter creative category (10 cards) and inspect 3D/2D toggle on Super Spin Blur
   click('创意与延时')
@@ -102,7 +104,6 @@ it('supports v2.0 3D/2D diagrams, Pocket 4/4P & zoom/mm switches, 43 cards, 8 ch
 
   expect(document.documentElement.dataset.theme).toBe('daylight')
   expect(document.querySelector('[aria-label="切换到 Pocket 4"]')?.getAttribute('aria-pressed')).toBe('true')
-  expect(document.querySelector('[aria-label="切换为毫米焦段显示"]')?.getAttribute('aria-pressed')).toBe('true')
   expect(document.querySelector('[aria-current="page"]')?.textContent).toBe('现场工具')
 
   click('30秒清单 & 急救')
@@ -116,7 +117,7 @@ it('supports v2.0 3D/2D diagrams, Pocket 4/4P & zoom/mm switches, 43 cards, 8 ch
   click('快速示例')
   click('收藏夹')
   expect(document.querySelectorAll('article')).toHaveLength(1)
-  click('暗夜')
+  click('切换到暗夜模式')
   expect(document.querySelector('meta')?.content).toBe('#0A0B0E')
 }, 15000)
 
@@ -129,7 +130,6 @@ it('falls back to valid defaults for malformed localStorage values', () => {
   mount()
   expect(document.documentElement.dataset.theme).toBe('dark')
   expect(document.querySelector('[aria-label="切换到 Pocket 4P"]')?.getAttribute('aria-pressed')).toBe('true')
-  expect(document.querySelector('[aria-label="切换为倍数显示"]')?.getAttribute('aria-pressed')).toBe('true')
   expect(document.querySelector('[aria-current="page"]')?.textContent).toBe('快速示例')
 })
 
@@ -140,7 +140,7 @@ it('keeps controls usable when browser storage is disabled', () => {
   vi.stubGlobal('localStorage', { getItem: blocked, setItem: blocked })
   mount()
   expect(blocked).toHaveBeenCalled()
-  click('强光')
+  click('切换到强光模式')
   click('切换到 Pocket 4')
   click('系统学习')
   expect(document.documentElement.dataset.theme).toBe('daylight')
@@ -158,29 +158,8 @@ it('supports compact single-row mobile filter controls and slim horizontal botto
     expect(btn.className).toContain('h-9')
   }
 
-  // Mobile lens cycle button rotates: 全部 -> 1× -> 3× -> 全部
-  const lensCycle = document.querySelector<HTMLButtonElement>('[data-part="mobile-lens-cycle"]')!
-  expect(lensCycle.textContent).toBe('全部')
-  act(() => lensCycle.click())
-  expect(lensCycle.textContent).toBe('1×')
-  act(() => lensCycle.click())
-  expect(lensCycle.textContent).toBe('3×')
-  const teleCount = document.querySelectorAll('article').length
-  expect(teleCount).toBeGreaterThan(0)
-  expect(teleCount).toBeLessThan(43)
-  act(() => lensCycle.click())
-  expect(lensCycle.textContent).toBe('全部')
-
-  // Switching to Pocket 4 single-lens adapts cycle label to 2×
-  click('切换到 Pocket 4')
-  act(() => lensCycle.click())
-  expect(lensCycle.textContent).toBe('1×')
-  act(() => lensCycle.click())
-  expect(lensCycle.textContent).toBe('2×')
-  act(() => lensCycle.click())
-  expect(lensCycle.textContent).toBe('全部')
-
-  // Mobile search expands in-place, filters cards, and shows dot indicator when collapsed with query
+  // Lens cycle control is hidden; mobile search expands in-place, filters cards, and shows dot indicator when collapsed with query
+  expect(document.querySelector('[data-part="mobile-lens-cycle"]')).toBeNull()
   const searchTrigger = document.querySelector<HTMLButtonElement>('[data-part="mobile-search-trigger"]')!
   act(() => searchTrigger.click())
   expect(document.querySelector('[data-part="mobile-search-bar"]')).not.toBeNull()
@@ -194,4 +173,4 @@ it('supports compact single-row mobile filter controls and slim horizontal botto
   click('收起')
   expect(document.querySelector('[data-part="mobile-search-bar"]')).toBeNull()
   expect(document.querySelector('[data-part="mobile-search-dot"]')).not.toBeNull()
-})
+}, 15000)

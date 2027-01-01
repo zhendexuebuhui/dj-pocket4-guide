@@ -6,7 +6,7 @@ import Icon from './Icon'
 import { themes, themeStyle } from '../theme'
 
 export default function Shell({ children, detail = false }: PropsWithChildren<{ detail?: boolean }>) {
-  const { deviceModel, focalUnit, theme, update } = useGuide()
+  const { deviceModel, theme, update } = useGuide()
   const visible = useRef(false)
   const day = theme === 'daylight'
   const colors = themes[theme]
@@ -36,13 +36,8 @@ export default function Shell({ children, detail = false }: PropsWithChildren<{ 
           <Button key={model} className={'control ' + (deviceModel === model ? 'selected' : '')}
             onClick={() => update({ deviceModel: model })}>{model === 'pocket-4' ? '4' : '4P'}</Button>)}
       </View>
-      <View className="switch">
-        {(['zoom', 'mm'] as const).map(unit =>
-          <Button key={unit} className={'control ' + (focalUnit === unit ? 'selected' : '')}
-            onClick={() => update({ focalUnit: unit })}>{unit === 'zoom' ? '倍' : 'mm'}</Button>)}
-      </View>
-      <Button className="control theme" onClick={() => update({ theme: day ? 'dark' : 'daylight' })}>
-        <Icon name={day ? 'moon' : 'sun'} size={18} />{day ? '暗夜' : '强光'}
+      <Button ariaLabel={day ? '切换到暗夜模式' : '切换到强光模式'} className="control theme" onClick={() => update({ theme: day ? 'dark' : 'daylight' })}>
+        <Icon name={day ? 'moon' : 'sun'} size={17} />
       </Button>
     </View>
     <View className="content">{children}</View>

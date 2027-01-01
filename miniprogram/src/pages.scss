@@ -121,7 +121,6 @@
 .card-head { position: relative; padding-right: 34px; }
 .card-title-row { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
 .card .title { margin: 0; font-size: 17px; }
-.hero-title { font-size: 19px; }
 .exc-badge {
   flex: none;
   padding: 2px 6px;
@@ -136,17 +135,6 @@
 .control.star { position: absolute; top: -10px; right: -10px; min-width: 44px; min-height: 44px; padding: 0; border-radius: 50%; }
 .card .copy { margin: 8px 0 14px; color: var(--text-secondary); }
 .foot { border-top: 1px solid var(--border-subtle); margin-top: auto; padding-top: 10px; font-size: 12px; font-weight: 600; color: var(--text-secondary); letter-spacing: .02em; }
-.hero-osd-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  border-top: 1px solid var(--border-subtle);
-  padding-top: 8px;
-}
-.foot-osd { font-size: 12px; font-weight: 600; color: var(--text-secondary); letter-spacing: .02em; }
-.control.star.hero-star { position: static; margin-right: -10px; }
-.control.hero-cta { width: 100%; margin-top: 6px; min-height: 42px; font-size: 14px; font-weight: 700; }
 .preview-source { position: fixed; top: 0; left: -640px; width: 320px; height: 205px; pointer-events: none; }
 .monitor { width: 100%; position: relative; padding-top: 64.0625%; background: var(--bg-elevated); overflow: hidden; }
 .monitor .drawing, .thumbnail { width: 100%; height: 100%; position: absolute; top: 0; left: 0; }

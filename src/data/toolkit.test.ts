@@ -201,26 +201,21 @@ describe('learning and field controls', () => {
     vi.clearAllMocks()
   })
 
-  it('exposes both controlled header switches and their defaults', () => {
+  it('exposes the controlled device switch while keeping the focal unit switch hidden', () => {
     const props = { theme: 'dark', activeTab: 'learn', onThemeToggle: vi.fn(), onTabChange: vi.fn(),
       onDeviceModelChange: toggle, onFocalUnitChange: jump, children: null } as const
     act(() => root.render(createElement(AppShell, props)))
     const active = (label: string) => container.querySelector(`[aria-label="${label}"] [aria-pressed=true]`)?.textContent
     expect(active('切换机型')).toBe('4P')
-    expect(active('焦段单位')).toBe('倍')
+    expect(container.querySelector('[aria-label="焦段单位"]')).toBeNull()
     expect(container.textContent).not.toContain('1×/3× DUAL')
     click('切换到 Pocket 4')
-    click('切换为毫米焦段显示')
     expect(toggle).toHaveBeenCalledWith('pocket-4')
-    expect(jump).toHaveBeenCalledWith('mm')
     act(() => root.render(createElement(AppShell, { ...props, deviceModel: 'pocket-4', focalUnit: 'mm' })))
     expect(active('切换机型')).toBe('4')
-    expect(active('焦段单位')).toBe('mm')
     expect(container.textContent).not.toContain('20mm 1" SINGLE')
     click('切换到 Pocket 4P')
-    click('切换为倍数显示')
     expect(toggle).toHaveBeenLastCalledWith('pocket-4p')
-    expect(jump).toHaveBeenLastCalledWith('zoom')
   })
 
   it('changes the camera head and keeps the selected hotspot across model changes', () => {

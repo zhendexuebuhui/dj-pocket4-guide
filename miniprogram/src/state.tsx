@@ -25,7 +25,7 @@ function readSettings(): Settings {
   return {
     theme: data.theme === 'daylight' ? 'daylight' : 'dark',
     deviceModel: data.deviceModel === 'pocket-4' ? 'pocket-4' : 'pocket-4p',
-    focalUnit: data.focalUnit === 'mm' ? 'mm' : 'zoom',
+    focalUnit: 'zoom',
     favoriteCardIds: ids(data.favoriteCardIds),
     completedChapterIds: ids(data.completedChapterIds),
     checkedChecklistIds: ids(data.checkedChecklistIds),

@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
-import { Aperture, Play, Search, SearchX, Star, X } from 'lucide-react'
+import { Search, SearchX, Star, X } from 'lucide-react'
 import { CATEGORY_GROUPS, getCategoryLabel, isPortraitCategory } from '../../data/categories'
 import { SHOT_CARDS } from '../../data/shotCards'
-import { adaptShotParamsForDevice, formatFocalText, formatLensShort, resolveLensForDevice } from '../../data/deviceProfiles'
-import type { CategoryGroup, DeviceModel, FocalUnit, LensChoice, PortraitId, ShotCard } from '../../types/guide'
+import { adaptShotParamsForDevice, formatFocalText, formatLensShort } from '../../data/deviceProfiles'
+import type { CategoryGroup, DeviceModel, FocalUnit, PortraitId, ShotCard } from '../../types/guide'
 import { TopDownDiagram } from '../diagrams/TopDownDiagram'
 import { ShotDetailSheet } from './ShotDetailSheet'
 
@@ -17,20 +17,10 @@ interface QuickCardsViewProps {
   onConsumeInitialCard?: () => void
 }
 
-const lensFilters = ['all', 'wide', 'long'] as const
-type Filter = typeof lensFilters[number]
-
-const HERO_CARD_ID = 'p1-hero-orbit'
 const portrait = CATEGORY_GROUPS.find((group) => group.id === 'portrait')
 
 const underlineTab =
   'relative min-h-10 shrink-0 whitespace-nowrap pb-2 pt-1.5 text-sm font-semibold text-secondary hover:text-primary aria-pressed:font-bold aria-pressed:text-primary after:absolute after:inset-x-0 after:bottom-0 after:h-0.5 after:bg-transparent aria-pressed:after:bg-primary'
-
-function matchesLens(lens: LensChoice, filter: Filter, device: DeviceModel) {
-  if (filter === 'all' || lens === 'dual-20-60') return true
-  const long = device === 'pocket-4' ? lens !== 'wide-20mm' : lens === 'tele-60mm'
-  return filter === 'long' ? long : !long
-}
 
 const normalize = (text: string) => text.toLowerCase().replaceAll('×', 'x')
 const searchIndex = new Map(SHOT_CARDS.map((card) => {
@@ -57,77 +47,26 @@ function ExceptionBadge({ difficulty }: { difficulty: ShotCard['difficulty'] }) 
   )
 }
 
-function HeroCardPreview({ card, deviceModel, focalUnit, favorite, onSelect, onFavorite }: {
-  deviceModel: DeviceModel; focalUnit: FocalUnit; card: ShotCard; favorite: boolean; onSelect: () => void; onFavorite: () => void
-}) {
-  const params = adaptShotParamsForDevice(card.params, deviceModel, focalUnit)
-  const title = formatFocalText(card.title, deviceModel, focalUnit)
-  return (
-    <article
-      data-hero="true"
-      className="relative flex flex-col overflow-hidden rounded-2xl border border-subtle bg-surface hover:border-strong focus-within:border-rec lg:col-span-2 lg:grid lg:grid-cols-[1.32fr_1fr]"
-    >
-      <TopDownDiagram
-        compact
-        showHeightOsd
-        deviceModel={deviceModel}
-        focalUnit={focalUnit}
-        diagram={card.diagram}
-        lens={params.lens}
-        className="flex items-center border-b border-subtle bg-elevated lg:border-r lg:border-b-0"
-      />
-      <div className="flex flex-1 flex-col p-4 sm:p-5">
-        <div className="flex flex-wrap items-center gap-2">
-          <h2 className="text-lg leading-snug font-bold sm:text-xl">
-            <button type="button" onClick={onSelect} className="text-left after:absolute after:inset-0 after:rounded-2xl">
-              {title}
-            </button>
-          </h2>
-          <ExceptionBadge difficulty={card.difficulty} />
-        </div>
-        <p className="mt-2 text-sm leading-6 text-secondary sm:mt-2.5">{formatFocalText(card.summary, deviceModel, focalUnit)}</p>
-        <div className="mt-auto pt-3.5 sm:pt-5">
-          <div className="flex items-center justify-between gap-2 border-t border-subtle pt-2.5 sm:pt-3">
-            <span className="font-mono-tech text-xs font-semibold tracking-wide text-secondary">
-              {formatOsdParams(params)}
-            </span>
-            <button
-              type="button"
-              aria-label={`${favorite ? '取消收藏' : '收藏'}${title}`}
-              aria-pressed={favorite}
-              onClick={(e) => { e.stopPropagation(); onFavorite() }}
-              className="relative z-10 -mr-2 grid size-10 shrink-0 place-items-center rounded-full text-secondary hover:text-warm aria-pressed:text-warm sm:size-11"
-            >
-              <Star size={18} fill={favorite ? 'currentColor' : 'none'} />
-            </button>
-          </div>
-          <button
-            type="button"
-            onClick={(e) => { e.stopPropagation(); onSelect() }}
-            className="relative z-10 mt-1.5 flex min-h-10 w-full items-center justify-center gap-2 rounded-xl bg-rec px-4 text-sm font-bold text-ink hover:opacity-95 active:scale-[0.99] sm:mt-2 sm:min-h-11"
-          >
-            <Play size={14} fill="currentColor" aria-hidden="true" />
-            演练 3D 轨迹
-          </button>
-        </div>
-      </div>
-    </article>
-  )
-}
-
 function CardPreview({ card, deviceModel, focalUnit, favorite, onSelect, onFavorite }: {
   deviceModel: DeviceModel; focalUnit: FocalUnit; card: ShotCard; favorite: boolean; onSelect: () => void; onFavorite: () => void
 }) {
   const params = adaptShotParamsForDevice(card.params, deviceModel, focalUnit)
   const title = formatFocalText(card.title, deviceModel, focalUnit)
   return (
-    <article className="relative flex flex-col overflow-hidden rounded-2xl border border-subtle bg-surface hover:border-strong focus-within:border-rec">
+    <article
+      onClick={onSelect}
+      className="relative flex cursor-pointer flex-col overflow-hidden rounded-2xl border border-subtle bg-surface hover:border-strong focus-within:border-rec"
+    >
       <TopDownDiagram compact deviceModel={deviceModel} focalUnit={focalUnit} diagram={card.diagram} lens={params.lens} className="border-b border-subtle" />
       <div className="flex flex-1 flex-col p-4">
-        <div className="relative flex items-start gap-2 pr-9">
+        <div className="flex items-start justify-between gap-2">
           <div className="flex flex-wrap items-center gap-2">
             <h2 className="text-base leading-snug font-bold sm:text-lg">
-              <button type="button" onClick={onSelect} className="text-left after:absolute after:inset-0 after:rounded-2xl">
+              <button
+                type="button"
+                onClick={(e) => { e.stopPropagation(); onSelect() }}
+                className="text-left after:absolute after:inset-0 after:rounded-2xl"
+              >
                 {title}
               </button>
             </h2>
@@ -138,7 +77,7 @@ function CardPreview({ card, deviceModel, focalUnit, favorite, onSelect, onFavor
             aria-label={`${favorite ? '取消收藏' : '收藏'}${title}`}
             aria-pressed={favorite}
             onClick={(e) => { e.stopPropagation(); onFavorite() }}
-            className="absolute -top-2.5 -right-2.5 z-10 grid size-11 place-items-center rounded-full text-secondary hover:text-warm aria-pressed:text-warm"
+            className="relative z-10 -mt-2.5 -mr-2.5 grid size-11 shrink-0 place-items-center rounded-full text-secondary hover:text-warm aria-pressed:text-warm"
           >
             <Star size={18} fill={favorite ? 'currentColor' : 'none'} />
           </button>
@@ -159,24 +98,6 @@ export function QuickCardsView({
   const [mobileSearchOpen, setMobileSearchOpen] = useState(false)
   const mobileSearchInputRef = useRef<HTMLInputElement>(null)
   const [favoritesOnly, setFavoritesOnly] = useState(false)
-  const [lens, setLens] = useState<Filter>('all')
-  const filterLabels = {
-    all: '全部',
-    wide: formatLensShort('wide-20mm', deviceModel, focalUnit),
-    long: deviceModel === 'pocket-4' && focalUnit === 'mm' ? '40mm 裁切' : formatLensShort('tele-60mm', deviceModel, focalUnit),
-  }
-  const mobileLensLabels: Record<Filter, string> = {
-    all: '全部',
-    wide: focalUnit === 'mm' ? '20mm' : '1×',
-    long: deviceModel === 'pocket-4'
-      ? (focalUnit === 'mm' ? '40mm' : '2×')
-      : (focalUnit === 'mm' ? '60mm' : '3×'),
-  }
-  const mobileLensTone = lens === 'all'
-    ? 'border-strong bg-surface text-secondary hover:text-primary'
-    : lens === 'long' && deviceModel === 'pocket-4p'
-      ? 'border-tele/60 bg-tele/10 text-tele'
-      : 'border-wide/60 bg-wide/10 text-wide'
   const [category, setCategory] = useState<CategoryGroup['id'] | 'all'>('all')
   const [people, setPeople] = useState<PortraitId | 'all'>('all')
   const [openedId, setOpenedId] = useState<string | null>(null)
@@ -188,40 +109,24 @@ export function QuickCardsView({
     }
   }, [mobileSearchOpen])
 
-  function cycleLens() {
-    const nextIdx = (lensFilters.indexOf(lens) + 1) % lensFilters.length
-    setLens(lensFilters[nextIdx]!)
-  }
-
   function clearFilters() {
     setQuery('')
     setMobileSearchOpen(false)
     setFavoritesOnly(false)
-    setLens('all')
     setCategory('all')
     setPeople('all')
   }
 
-  const isFiltered = Boolean(query.trim() || favoritesOnly || lens !== 'all' || category !== 'all')
+  const isFiltered = Boolean(query.trim() || favoritesOnly || category !== 'all')
   const terms = normalize(query.trim()).split(/\s+/)
-  const rawMatches = SHOT_CARDS.filter((card) => {
+  const matches = SHOT_CARDS.filter((card) => {
     if (favoritesOnly && !favoriteCardIds.includes(card.id)) return false
-    if (!matchesLens(resolveLensForDevice(card.params.lens, deviceModel), lens, deviceModel)) return false
     if (category === 'portrait') {
       if (!isPortraitCategory(card.categoryId) || (people !== 'all' && card.categoryId !== people)) return false
     } else if (category !== 'all' && category !== card.categoryId) return false
     const text = searchIndex.get(card.id)!
     return terms.every((term) => text.includes(term))
   })
-
-  const matches = (() => {
-    if (isFiltered || rawMatches.length < 2) return rawMatches
-    const heroIndex = rawMatches.findIndex((card) => card.id === HERO_CARD_ID)
-    if (heroIndex <= 0) return rawMatches
-    return [rawMatches[heroIndex]!, ...rawMatches.slice(0, heroIndex), ...rawMatches.slice(heroIndex + 1)]
-  })()
-
-  const showHero = !isFiltered && matches.length >= 2
 
   const initialCardVisible = matches.some((card) => card.id === initialCardId)
   useEffect(() => {
@@ -251,11 +156,9 @@ export function QuickCardsView({
           <div className="flex items-center justify-between gap-2">
             <h1 className="flex items-baseline gap-2.5 text-lg font-bold sm:text-2xl">
               快速示例
-              {isFiltered && (
-                <span aria-live="polite" className="font-mono-tech text-xs font-semibold text-rec-label sm:text-sm">
-                  匹配 {matches.length} 个
-                </span>
-              )}
+              <span aria-live="polite" className="font-mono-tech text-xs font-semibold text-rec-label sm:text-sm">
+                {isFiltered ? `匹配 ${matches.length} 个` : `${matches.length} 个`}
+              </span>
             </h1>
             <button
               type="button"
@@ -279,20 +182,6 @@ export function QuickCardsView({
                 className="min-w-0 flex-1 bg-transparent py-1.5 text-sm text-primary placeholder:text-muted focus-visible:outline-none"
               />
             </label>
-            <span className="h-5 w-px bg-subtle" aria-hidden="true" />
-            <div role="group" aria-label="镜头筛选" className="flex items-center gap-4 overflow-x-auto">
-              {lensFilters.map((item) => (
-                <button
-                  key={item}
-                  type="button"
-                  aria-pressed={item === lens}
-                  onClick={() => setLens(item)}
-                  className={underlineTab}
-                >
-                  {filterLabels[item]}
-                </button>
-              ))}
-            </div>
             <button
               type="button"
               aria-pressed={favoritesOnly}
@@ -356,16 +245,6 @@ export function QuickCardsView({
                     className="absolute top-1.5 right-1.5 size-1.5 rounded-full bg-rec"
                   />
                 )}
-              </button>
-              <button
-                type="button"
-                data-part="mobile-lens-cycle"
-                aria-label={`切换焦段筛选，当前${mobileLensLabels[lens]}`}
-                onClick={cycleLens}
-                className={`font-mono-tech flex h-8 min-w-[56px] shrink-0 items-center justify-center gap-1 rounded-lg border px-2 text-xs font-bold active:scale-95 ${mobileLensTone}`}
-              >
-                <Aperture size={12} aria-hidden="true" className="shrink-0 opacity-80" />
-                <span>{mobileLensLabels[lens]}</span>
               </button>
               <span className="h-4 w-px shrink-0 bg-subtle" aria-hidden="true" />
               <div className="relative min-w-0 flex-1 overflow-hidden">
@@ -443,28 +322,16 @@ export function QuickCardsView({
       </div>
 
       <div className="mt-3 grid grid-cols-1 gap-4 sm:grid-cols-2 md:mt-6 lg:grid-cols-3">
-        {matches.map((card, i) => (
-          showHero && i === 0 ? (
-            <HeroCardPreview
-              deviceModel={deviceModel}
-              focalUnit={focalUnit}
-              key={card.id}
-              card={card}
-              favorite={favoriteCardIds.includes(card.id)}
-              onSelect={() => setOpenedId(card.id)}
-              onFavorite={() => toggleFavorite(card.id)}
-            />
-          ) : (
-            <CardPreview
-              deviceModel={deviceModel}
-              focalUnit={focalUnit}
-              key={card.id}
-              card={card}
-              favorite={favoriteCardIds.includes(card.id)}
-              onSelect={() => setOpenedId(card.id)}
-              onFavorite={() => toggleFavorite(card.id)}
-            />
-          )
+        {matches.map((card) => (
+          <CardPreview
+            deviceModel={deviceModel}
+            focalUnit={focalUnit}
+            key={card.id}
+            card={card}
+            favorite={favoriteCardIds.includes(card.id)}
+            onSelect={() => setOpenedId(card.id)}
+            onFavorite={() => toggleFavorite(card.id)}
+          />
         ))}
       </div>
 

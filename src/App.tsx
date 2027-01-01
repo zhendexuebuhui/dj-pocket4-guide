@@ -30,13 +30,15 @@ export default function App() {
   const consumePendingCard = useCallback(() => setPendingCardId(null), [])
   const consumePendingChapter = useCallback(() => setPendingChapterId(null), [])
 
+  const focalUnit = 'zoom' as const
+
   return (
     <AppShell
       theme={state.theme}
       activeTab={state.activeTab}
       deviceModel={state.deviceModel}
       onDeviceModelChange={state.setDeviceModel}
-      focalUnit={state.focalUnit}
+      focalUnit={focalUnit}
       onFocalUnitChange={state.setFocalUnit}
       onTabChange={state.setActiveTab}
       onThemeToggle={state.toggleTheme}
@@ -44,7 +46,7 @@ export default function App() {
       {state.activeTab === 'cards' && (
         <QuickCardsView
           deviceModel={state.deviceModel}
-          focalUnit={state.focalUnit}
+          focalUnit={focalUnit}
           favoriteCardIds={state.favoriteCardIds}
           onToggleFavorite={state.toggleFavorite}
           onOpenChapter={handleOpenChapter}
@@ -55,7 +57,7 @@ export default function App() {
       {state.activeTab === 'learn' && (
         <LearnView
           deviceModel={state.deviceModel}
-          focalUnit={state.focalUnit}
+          focalUnit={focalUnit}
           completedChapterIds={state.completedChapterIds}
           onToggleChapterComplete={state.toggleChapter}
           onJumpToCard={handleJumpToCard}
@@ -67,7 +69,7 @@ export default function App() {
       {state.activeTab === 'tools' && (
         <FieldToolkitView
           deviceModel={state.deviceModel}
-          focalUnit={state.focalUnit}
+          focalUnit={focalUnit}
           checkedChecklistIds={state.checkedChecklistIds}
           onToggleChecklistItem={state.toggleChecklistItem}
           onResetChecklist={state.resetChecklist}
