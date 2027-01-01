@@ -96,7 +96,14 @@
   padding-left: max(1rem, env(safe-area-inset-left, 0px));
   padding-right: max(1rem, env(safe-area-inset-right, 0px));
 }
-.safe-bottom-content { padding-bottom: calc(8rem + env(safe-area-inset-bottom, 0px)); }
+.safe-bottom-content { padding-bottom: calc(5.75rem + env(safe-area-inset-bottom, 0px)); }
+
+.no-scrollbar {
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
 
 .glass {
   background: color-mix(in srgb, var(--bg-surface) 87%, transparent);
@@ -105,9 +112,9 @@
 }
 
 .bottom-nav {
-  width: min(28rem, calc(100% - 2rem));
-  bottom: calc(1rem + env(safe-area-inset-bottom, 0px));
-  box-shadow: 0 10px 32px rgb(0 0 0 / 18%);
+  width: min(26rem, calc(100% - 1.5rem));
+  bottom: calc(0.625rem + env(safe-area-inset-bottom, 0px));
+  box-shadow: 0 8px 26px rgb(0 0 0 / 18%);
 }
 
 .rec-dot {

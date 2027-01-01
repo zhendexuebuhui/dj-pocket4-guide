@@ -216,10 +216,11 @@ const timelapsePlans: Record<TimelapseSubject, Omit<TimelapseCalculationResult, 
 export function calculateTimelapse(input: TimelapseCalculationInput): TimelapseCalculationResult {
   const { subject, outputSec, outputFps } = input
   const plan = timelapsePlans[subject]
-  if (!plan || !Number.isFinite(outputSec) || outputSec <= 0 || ![24, 25, 30].includes(outputFps)) {
-    throw new RangeError('请检查延时题材、成片时长和输出帧率')
+  const intervalSec = input.intervalSec ?? plan?.intervalSec
+  if (!plan || !Number.isFinite(outputSec) || outputSec <= 0 || ![24, 25, 30].includes(outputFps) || !Number.isFinite(intervalSec) || intervalSec <= 0) {
+    throw new RangeError('请检查延时题材、拍摄间隔、成片时长和输出帧率')
   }
   const totalFrames = outputSec * outputFps
-  const shootDurationMin = Number(((totalFrames * plan.intervalSec) / 60).toFixed(1))
-  return { ...plan, totalFrames, shootDurationMin }
+  const shootDurationMin = Number(((totalFrames * intervalSec) / 60).toFixed(1))
+  return { ...plan, intervalSec, totalFrames, shootDurationMin }
 }

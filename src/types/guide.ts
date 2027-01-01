@@ -226,6 +226,7 @@ export interface TimelapseCalculationInput {
   subject: TimelapseSubject
   outputSec: number
   outputFps: 24 | 25 | 30
+  intervalSec?: number
 }
 
 export interface TimelapseCalculationResult {

@@ -80,18 +80,18 @@ export function AppShell({
       <PwaUpdateBanner pwa={pwa} />
       <GithubStarPrompt suppressed={pwa.showBanner} />
 
-      <main className="safe-inline safe-bottom-content mx-auto max-w-5xl px-4 pt-4 pb-32">
+      <main className="safe-inline safe-bottom-content mx-auto max-w-5xl px-4 pt-2.5 sm:pt-4">
         {children}
         <PwaVersionFooter pwa={pwa} />
       </main>
 
-      <nav aria-label="主导航" className="glass bottom-nav fixed inset-x-0 z-20 mx-auto grid grid-cols-3 rounded-full border border-strong p-1.5">
+      <nav aria-label="主导航" className="glass bottom-nav fixed inset-x-0 z-20 mx-auto grid grid-cols-3 rounded-full border border-strong p-1">
         {tabs.map(({ id, icon: Icon, label }) => (
           <button
             key={id}
             type="button"
             aria-current={activeTab === id ? 'page' : undefined}
-            className="flex min-h-14 flex-col items-center justify-center gap-0.5 rounded-full text-xs font-bold text-secondary hover:bg-elevated aria-[current=page]:bg-rec aria-[current=page]:text-ink sm:flex-row sm:gap-2 sm:text-sm"
+            className="flex h-9 flex-row items-center justify-center gap-1 whitespace-nowrap rounded-full px-1.5 text-xs font-bold text-secondary hover:bg-elevated aria-[current=page]:bg-rec aria-[current=page]:text-ink min-[360px]:gap-1.5 sm:gap-2 sm:text-sm"
             onClick={() => {
               if (id !== activeTab) {
                 onTabChange(id)
@@ -99,8 +99,8 @@ export function AppShell({
               }
             }}
           >
-            <Icon size={20} aria-hidden="true" />
-            {label}
+            <Icon size={16} aria-hidden="true" className="shrink-0" />
+            <span>{label}</span>
           </button>
         ))}
       </nav>

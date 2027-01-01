@@ -146,3 +146,52 @@ it('keeps controls usable when browser storage is disabled', () => {
   expect(document.documentElement.dataset.theme).toBe('daylight')
   expect(document.querySelector('[aria-current="page"]')?.textContent).toBe('系统学习')
 })
+
+it('supports compact single-row mobile filter controls and slim horizontal bottom nav', () => {
+  mount()
+
+  // Bottom nav uses single-row horizontal pills (h-9 flex-row)
+  const navButtons = Array.from(document.querySelectorAll('nav[aria-label="主导航"] button'))
+  expect(navButtons).toHaveLength(3)
+  for (const btn of navButtons) {
+    expect(btn.className).toContain('flex-row')
+    expect(btn.className).toContain('h-9')
+  }
+
+  // Mobile lens cycle button rotates: 全部 -> 1× -> 3× -> 全部
+  const lensCycle = document.querySelector<HTMLButtonElement>('[data-part="mobile-lens-cycle"]')!
+  expect(lensCycle.textContent).toBe('全部')
+  act(() => lensCycle.click())
+  expect(lensCycle.textContent).toBe('1×')
+  act(() => lensCycle.click())
+  expect(lensCycle.textContent).toBe('3×')
+  const teleCount = document.querySelectorAll('article').length
+  expect(teleCount).toBeGreaterThan(0)
+  expect(teleCount).toBeLessThan(43)
+  act(() => lensCycle.click())
+  expect(lensCycle.textContent).toBe('全部')
+
+  // Switching to Pocket 4 single-lens adapts cycle label to 2×
+  click('切换到 Pocket 4')
+  act(() => lensCycle.click())
+  expect(lensCycle.textContent).toBe('1×')
+  act(() => lensCycle.click())
+  expect(lensCycle.textContent).toBe('2×')
+  act(() => lensCycle.click())
+  expect(lensCycle.textContent).toBe('全部')
+
+  // Mobile search expands in-place, filters cards, and shows dot indicator when collapsed with query
+  const searchTrigger = document.querySelector<HTMLButtonElement>('[data-part="mobile-search-trigger"]')!
+  act(() => searchTrigger.click())
+  expect(document.querySelector('[data-part="mobile-search-bar"]')).not.toBeNull()
+  const mobileInput = document.querySelector<HTMLInputElement>('input[aria-label="移动端搜索拍摄卡"]')!
+  const nativeSetter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!
+  act(() => {
+    nativeSetter.call(mobileInput, '烟花')
+    mobileInput.dispatchEvent(new Event('input', { bubbles: true }))
+  })
+  expect(document.querySelectorAll('article').length).toBeLessThan(10)
+  click('收起')
+  expect(document.querySelector('[data-part="mobile-search-bar"]')).toBeNull()
+  expect(document.querySelector('[data-part="mobile-search-dot"]')).not.toBeNull()
+})
