@@ -118,15 +118,15 @@ page { font-family: "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", "Microsof
 
 // Shared borderless underline tabs
 .underline-tabs-scroll { white-space: nowrap; border-bottom: 1px solid var(--border-subtle); margin-bottom: 20px; }
-.underline-tabs { display: flex; align-items: center; gap: 20px; border-bottom: 1px solid var(--border-subtle); margin-bottom: 20px; }
+.underline-tabs { display: flex; align-items: center; gap: 14px; border-bottom: 1px solid var(--border-subtle); margin-bottom: 20px; }
 .underline-tabs-scroll .underline-tabs { display: inline-flex; border-bottom: 0; margin-bottom: 0; min-width: 100%; }
 .utab {
   min-height: 42px;
   min-width: auto;
-  padding: 0 2px;
+  padding: 0 1px;
   border-radius: 0;
   border-bottom: 2px solid transparent;
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 600;
   color: var(--text-secondary);
 }
