@@ -120,7 +120,7 @@ npm run build
 - **GitHub Pages 自动部署**：推送到 `main` 分支后，`.github/workflows/deploy.yml` 会自动执行 `actions/configure-pages@v5` → `npm ci` → `npm run build` → `upload-pages-artifact` → `deploy-pages`，发布至：
   `https://zhendexuebuhui.github.io/dj-pocket4-guide/`
 - **版本 Release 发布**：
-  1. 更新 `package.json`（及 `package-lock.json`）中的 `version`；
+  1. 同步更新 `package.json`、`package-lock.json`、`miniprogram/package.json` 与 `DESIGN.md` 顶部 `version`，保持应用与设计系统版本号一致；
   2. 跑完 `npm run typecheck && npm test && npm run build` 并推送至 `main`；
   3. 确认 GitHub Actions `Deploy to GitHub Pages` 全绿；
   4. 使用 `gh release create vX.Y.Z --title "..." --notes "..."` 创建对应语义化 Tag 与 Release。
