@@ -1,6 +1,6 @@
 ---
 name: "Pocket 随身拍摄指南 Design System"
-version: "0.2.0"
+version: "0.3.0"
 spec: "https://stitch.google.com/docs/design-md/specification"
 description: "Cinema field-monitor aesthetic for DJI Osmo Pocket 4 / 4P creators, unifying Web/PWA and WeChat Mini Program across Dark Monitor and Outdoor Daylight themes."
 defaultTheme: "dark"
