@@ -5,7 +5,7 @@ import { SHOT_CARDS } from '@shared/data/shotCards'
 import type { ChapterSection } from '@shared/types/guide'
 import Icon from '../../components/Icon'
 import Shell from '../../components/Shell'
-import { DeviceBanner, LinkRow } from '../../components/GuideUI'
+import { LinkRow } from '../../components/GuideUI'
 import Troubleshooting from '../../components/Troubleshooting'
 import { openReader, readerPath } from '../../routes'
 import { useGuide } from '../../state'
@@ -34,7 +34,7 @@ function Reading({ section, number }: { section: ChapterSection; number: number 
         </View>)}
       </View>}
       <View className="editing">
-        <View className="legend success inline"><Icon name="scissors" size={15} />AI 剪辑赋能</View>
+        <View className="legend success inline"><Icon name="scissors" size={15} />剪辑怎么接</View>
         <View>{s.aiEditTakeaway}</View>
       </View>
       {s.keyPoints && <View className="tags">{s.keyPoints.map(p => <Text className="tag" key={p}>{p}</Text>)}</View>}
@@ -60,14 +60,13 @@ export default function Chapter() {
   const prev = LEARNING_CHAPTERS[i - 1], next = LEARNING_CHAPTERS[i + 1]
   return <Shell detail>
     <View className="row meta chapter-actions">
-      <Text className="chapter-no mono">CH.{chapter.chapterNo}</Text><Text className="grow">{chapter.readingMinutes} 分钟</Text>
+      <Text className="chapter-no mono">CH.{chapter.chapterNo}</Text><Text className="grow">{chapter.badge}</Text>
       <Button className={'control ' + (done ? 'completed' : 'selected')} onClick={mark}>
         <Icon name={done ? 'done' : 'check'} />{done ? '已学' : '标记已学'}
       </Button>
     </View>
     <View className="heading">{format(chapter.title)}</View>
     <View className="chapter-subtitle">{format(chapter.subtitle)}</View>
-    <DeviceBanner />
     {chapter.widget && chapter.widget !== 'troubleshooting' && <Labs kind={chapter.widget} />}
     {chapter.sections.map((s, j) => <Reading key={s.id} section={s} number={j + 1} />)}
     {chapter.widget === 'troubleshooting' && <>

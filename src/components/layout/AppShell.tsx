@@ -1,6 +1,5 @@
 import type { ReactNode } from 'react'
 import { BookOpen, Clapperboard, Moon, SlidersHorizontal, Sun } from 'lucide-react'
-import { getDeviceProfile } from '../../data/deviceProfiles'
 import { usePwaUpdate } from '../../hooks/usePwaUpdate'
 import type { AppTab, DeviceModel, FocalUnit, ThemeMode } from '../../types/guide'
 import { GithubStarPrompt, repositoryUrl } from './GithubStarPrompt'
@@ -31,7 +30,6 @@ export function AppShell({
   theme, activeTab, onThemeToggle, onTabChange, children,
   deviceModel = 'pocket-4p', onDeviceModelChange, focalUnit = 'zoom', onFocalUnitChange,
 }: AppShellProps) {
-  const profile = getDeviceProfile(deviceModel)
   const pwa = usePwaUpdate()
   const daylight = theme === 'daylight'
   const ThemeIcon = daylight ? Moon : Sun
@@ -57,9 +55,6 @@ export function AppShell({
             <button type="button" aria-label="切换为毫米焦段显示" aria-pressed={focalUnit === 'mm'}
               className={segment} onClick={() => onFocalUnitChange?.('mm')}>mm</button>
           </div>
-          <span className="font-mono-tech hidden rounded-full border border-strong px-2 py-1 text-[10px] font-bold text-secondary sm:inline">
-            {focalUnit === 'zoom' ? profile.zoomBadge : profile.mmBadge}
-          </span>
           <button
             type="button"
             className="ml-auto flex min-h-11 min-w-10 items-center justify-center gap-1.5 rounded-full text-sm font-bold hover:bg-elevated sm:px-2"
@@ -85,7 +80,7 @@ export function AppShell({
       <PwaUpdateBanner pwa={pwa} />
       <GithubStarPrompt suppressed={pwa.showBanner} />
 
-      <main className="safe-inline safe-bottom-content mx-auto max-w-5xl px-4 pt-4 pb-28">
+      <main className="safe-inline safe-bottom-content mx-auto max-w-5xl px-4 pt-4 pb-32">
         {children}
         <PwaVersionFooter pwa={pwa} />
       </main>

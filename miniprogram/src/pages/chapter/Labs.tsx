@@ -108,7 +108,7 @@ const labs = {
 export default function Labs({ kind }: { kind: Exclude<ChapterWidgetKind, 'troubleshooting'> }) {
   const [title, Widget] = labs[kind]
   return <View className="panel lab">
-    <View className="title"><Text className="rec">LAB　</Text>{title}</View>
+    <View className="title">{title}</View>
     <Widget />
   </View>
 }

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { X } from 'lucide-react'
+import { Star, X } from 'lucide-react'
 import { useLocalStorage } from '../../hooks/useLocalStorage'
 
 export const repositoryUrl = 'https://github.com/zhendexuebuhui/dj-pocket4-guide'
@@ -32,7 +32,10 @@ export function GithubStarPrompt({ suppressed = false }: { suppressed?: boolean 
         aria-label="GitHub 星标提示"
         className="glass pointer-events-auto mx-auto flex max-w-md items-center gap-1 rounded-2xl border border-strong py-1.5 pr-1.5 pl-3 text-sm font-bold text-primary shadow-lg"
       >
-        <p className="flex-1 text-balance">觉得不错？来 GitHub 给我个 ⭐ 吧</p>
+        <p className="flex flex-1 items-center gap-1.5 text-balance">
+          <Star size={15} className="shrink-0 text-warm" aria-hidden="true" />
+          <span>觉得不错？来 GitHub 给个星标吧</span>
+        </p>
         <a
           href={repositoryUrl}
           target="_blank"

@@ -96,7 +96,7 @@
   padding-left: max(1rem, env(safe-area-inset-left, 0px));
   padding-right: max(1rem, env(safe-area-inset-right, 0px));
 }
-.safe-bottom-content { padding-bottom: calc(7rem + env(safe-area-inset-bottom, 0px)); }
+.safe-bottom-content { padding-bottom: calc(8rem + env(safe-area-inset-bottom, 0px)); }
 
 .glass {
   background: color-mix(in srgb, var(--bg-surface) 87%, transparent);

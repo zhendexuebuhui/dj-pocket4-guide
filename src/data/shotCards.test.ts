@@ -97,7 +97,9 @@ describe.each(SHOT_CARDS)('$id', (card) => {
     const svg = dom.querySelector('svg')!
     expect(svg.getAttribute('viewBox')).toBe('0 0 320 205')
     expect(svg.getAttribute('aria-label')).toBe(card.diagram.description)
-    expect(svg.textContent).toContain(mode === '3d' ? '3D 透视' : '2D 俯视')
+    expect(svg.getAttribute('data-mode')).toBe(mode)
+    expect(svg.textContent).not.toContain('3D 透视')
+    expect(svg.textContent).not.toContain('2D 俯视')
     if (mode === '3d') {
       expect(svg.querySelectorAll('[data-part=frustum] polygon')).toHaveLength(5)
       for (const tick of ['0m','1m','2m']) expect(svg.textContent).toContain(tick)
@@ -147,12 +149,15 @@ it('filters, favorites without opening, navigates within results, syncs steps an
   mount(createElement(Gallery))
   const articles = () => document.querySelectorAll('article')
   expect(articles()).toHaveLength(43)
+  expect(document.querySelector('article[data-hero="true"]')).not.toBeNull()
   const categoryButtons = Array.from(document.querySelectorAll('[aria-label=场景分类] button'))
   expect(categoryButtons[1]?.getAttribute('aria-label')).toBe('跨年 · 新年')
-  expect(categoryButtons[1]?.textContent).toContain('HOT')
+  expect(categoryButtons[1]?.textContent).not.toContain('HOT')
   expect(categoryButtons[2]?.getAttribute('aria-label')).toBe('主角人物')
   click('跨年 · 新年')
   expect(articles()).toHaveLength(3)
+  expect(document.querySelector('article[data-hero="true"]')).toBeNull()
+  expect(document.body.textContent).toContain('匹配 3 个')
   expect(document.body.textContent).toContain('烟花盛放')
   expect(document.body.textContent).toContain('飘雪逆光')
   expect(document.body.textContent).toContain('跨年倒计时')
@@ -174,11 +179,18 @@ it('filters, favorites without opening, navigates within results, syncs steps an
   expect(document.querySelector('#shot-title')?.textContent).toContain('眩晕变焦')
   expect(document.querySelector<HTMLButtonElement>('[aria-label=下一张]')?.disabled).toBe(true)
   const slider = document.querySelector<HTMLInputElement>('input[type=range]')!
+  const timelineSegments = document.querySelectorAll<HTMLButtonElement>('[data-part="proportional-timeline"] button')
+  expect(timelineSegments.length).toBeGreaterThanOrEqual(3)
+  act(() => timelineSegments[1]!.click())
+  expect(timelineSegments[1]!.getAttribute('aria-pressed')).toBe('true')
   const steps = document.querySelectorAll<HTMLButtonElement>('ol button')
   act(() => steps[2]!.click())
   expect(slider.value).toBe('5')
   change(slider, '8.5')
   expect(steps[3]!.getAttribute('aria-pressed')).toBe('true')
+  expect(document.querySelector('[role=dialog]')?.textContent).toContain('开拍参数')
+  expect(document.querySelector('[role=dialog]')?.textContent).toContain('下一镜怎么接')
+  expect(document.querySelector('[role=dialog]')?.textContent).not.toContain('以这些参数试拍')
   click('上一张')
   act(() => { document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })) })
   expect(document.body.style.overflow).toBe('')
@@ -281,17 +293,17 @@ it('orbits by drag, resets, and projects roll while preserving scrub position ac
 })
 
 it.each([
-  ['pocket-4p', 'zoom', '全部倍数', '1× 广角', '3× 中焦', '3× f/1.8'],
-  ['pocket-4p', 'mm', '全部镜头', '20mm 广角', '60mm 中焦', '60mm f/1.8'],
-  ['pocket-4', 'zoom', '全部倍数', '1× 广角', '2× 无损', '2× f/2.0'],
-  ['pocket-4', 'mm', '全部镜头', '20mm 广角', '40mm 裁切', '40mm 2×'],
+  ['pocket-4p', 'zoom', '全部', '1× 广角', '3× 中焦', '3× f/1.8'],
+  ['pocket-4p', 'mm', '全部', '20mm 广角', '60mm 中焦', '60mm f/1.8'],
+  ['pocket-4', 'zoom', '全部', '1× 广角', '2× 无损', '2× f/2.0'],
+  ['pocket-4', 'mm', '全部', '20mm 广角', '40mm 裁切', '40mm 2×'],
 ] as const)('adapts filters, optics and telemetry for %s in %s', (deviceModel, focalUnit, all, wide, long, optic) => {
   mount(createElement(QuickCardsView, { favoriteCardIds: [], onToggleFavorite: vi.fn(), deviceModel, focalUnit }))
   const filters = document.querySelectorAll('[aria-label=镜头筛选] button')
   expect(Array.from(filters, (button) => button.textContent)).toEqual([all, wide, long])
   const standard = deviceModel === 'pocket-4'
   expect(document.body.textContent).toContain(standard ? 'ActiveTrack 7.0' : 'ActiveTrack 8.0')
-  if (standard) expect(document.body.textContent).not.toContain('D-Log 2')
+  if (standard) expect(document.body.textContent).not.toMatch(/D-Log 2/i)
   click(long)
   click('电影感前推聚焦')
   const dialog = document.querySelector('[role=dialog]')!

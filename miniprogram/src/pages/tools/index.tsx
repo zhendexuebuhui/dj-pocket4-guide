@@ -38,12 +38,10 @@ function ExposureCalculator() {
       {!!warning && <View className="warm bold inline"><Icon name="alert" />仅作曝光参考。{format(warning)}</View>}
       <Readings entries={[
         ['建议快门', r.targetShutterLabel], ['ISO 参考', r.recommendedIso],
-        ['白平衡起点', r.recommendedWb], ['色彩模式', r.colorSuggestion],
+        ['白平衡起点', r.recommendedWb], ['色彩模式', dual && r.colorSuggestion.includes('D-Log 2') ? r.colorSuggestion + '（起跳 ISO 400，亮处多减 2 档）' : r.colorSuggestion],
       ]} />
-      <View className="copy">{format(r.apertureNote)}</View>
       <View className="note">{r.fieldMantra}</View>
     </View>
-    <View className="muted">按 ISO 100 和典型光照估算，现场以人脸与高光纹理为准。{dual && 'D-Log 2 仅限广角主摄，自动曝光从 ISO 400 起，亮处可能需再减 2 档。'}24fps 理论快门为 1/48s，实拍可选 1/50s。灯下先试录检查频闪。</View>
   </>
 }
 
@@ -67,14 +65,12 @@ function Timelapse() {
       <View className="copy">ND 建议　{r.ndAdvice}</View>
       <View className="note">{r.fieldTip}</View>
     </View>
-    <View className="muted">总帧数 = 成片秒数 × 输出帧率。拍摄分钟数 = 总帧数 × 间隔秒数 ÷ 60。24fps 按后期时间线计算，机内帧率以当前模式为准。</View>
   </>
 }
 
 function Presets() {
   const { deviceModel, focalUnit } = useGuide()
   return <>
-    <View className="copy">按现场光线微调 ISO、白平衡与 ND，再把指南中的参数组合存入机身可用的自定义档。</View>
     {getPresetsForDevice(deviceModel, focalUnit).map(p => <View key={p.id} className="panel">
       <View className="inline">
         <Text className="slot mono">{p.slot}</Text>
@@ -82,7 +78,7 @@ function Presets() {
       </View>
       <View className="copy">{p.useCase}</View>
       <Parameters params={p.params} />
-      <View className="editing"><View className="inline success bold"><Icon name="scissors" />AI 剪辑</View>{p.aiBenefit}</View>
+      <View className="editing"><View className="inline success bold"><Icon name="scissors" />剪辑怎么接</View>{p.aiBenefit}</View>
     </View>)}
   </>
 }

@@ -47,10 +47,12 @@ afterEach(() => {
 it('supports v2.0 3D/2D diagrams, Pocket 4/4P & zoom/mm switches, 43 cards, 8 chapters, and timelapse tools', () => {
   mount()
 
-  // 1. Default 43 cards, zoom mode, 3D view
+  // 1. Default 43 cards, zoom mode, 3D view + Hero card
   expect(document.querySelectorAll('article')).toHaveLength(43)
-  expect(document.body.textContent).toContain('3D 透视')
+  expect(document.querySelector('article[data-hero="true"]')?.textContent).toContain('迈克尔·贝式 180° 环绕')
+  expect(document.querySelector('svg[data-mode="3d"]')).not.toBeNull()
   expect(document.body.textContent).toContain('1× 广角')
+  expect(document.body.textContent).not.toContain('43 张')
 
   // Switch top-left model & unit + theme
   click('切换到 Pocket 4')
@@ -73,7 +75,8 @@ it('supports v2.0 3D/2D diagrams, Pocket 4/4P & zoom/mm switches, 43 cards, 8 ch
   clickContaining('高阶创意技法')
   expect(document.querySelector('[aria-current="page"]')?.textContent).toBe('系统学习')
   expect(document.querySelector('h1')?.textContent).toContain('高阶创意技法')
-  expect(document.body.textContent).toContain('Osmo Pocket 4 标准版')
+  expect(document.body.textContent).toContain('Pocket 4 单摄实操')
+  expect(document.body.textContent).toContain('剪辑怎么接')
   click('标记已学')
   clickContaining('王家卫')
   expect(document.querySelector('[aria-current="page"]')?.textContent).toBe('快速示例')

@@ -53,16 +53,15 @@ export default function Detail() {
     <View className="copy">{format(card.summary)}</View>
     <DiagramCanvas card={card} />
     <View className="dashboard">
-      <View className="title inline"><Icon name="settings" size={17} />{deviceModel === 'pocket-4p' ? 'Pocket 4P' : 'Pocket 4'} 现场参数仪表盘</View>
+      <View className="title inline"><Icon name="settings" size={17} />{deviceModel === 'pocket-4p' ? 'Pocket 4P' : 'Pocket 4'} 开拍参数</View>
       {params.adaptationNote && <View className="banner">{params.adaptationNote}</View>}
       <Parameters params={params} />
-      <View className="muted">先试拍，回看高光和肤色，再按现场亮度调整 ND 和 ISO。</View>
     </View>
     <View className="panel caution">
       <View className="warm bold inline"><Icon name="warning" size={17} />现场避坑提醒</View><View className="copy">{format(card.pitfall)}</View>
     </View>
     <View className="panel editing">
-      <View className="success bold inline"><Icon name="scissors" size={17} />AI 剪辑高潜力衔接建议</View><View className="copy">{format(card.editingTip)}</View>
+      <View className="success bold inline"><Icon name="scissors" size={17} />下一镜怎么接</View><View className="copy">{format(card.editingTip)}</View>
     </View>
     {!!related.length && <View className="panel">
       <View className="title inline"><Icon name="book" size={17} />相关系统学习章节</View>

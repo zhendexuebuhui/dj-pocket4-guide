@@ -3,7 +3,7 @@ import { ArrowLeft, ArrowUpRight, BookOpen, ChevronLeft, ChevronRight, Clock3, S
 import { getCategoryLabel } from '../../data/categories'
 import { LEARNING_CHAPTERS } from '../../data/chapters'
 import { adaptShotParamsForDevice, formatFocalText, formatLensShort, resolveLensForDevice } from '../../data/deviceProfiles'
-import type { DeviceModel, FocalUnit, ShotCard } from '../../types/guide'
+import type { DeviceModel, FocalUnit, ShotCard, ShotStep } from '../../types/guide'
 import { TopDownDiagram } from '../diagrams/TopDownDiagram'
 
 interface ShotDetailSheetProps {
@@ -21,12 +21,24 @@ interface ShotDetailSheetProps {
 const iconButton = 'grid size-11 shrink-0 place-items-center rounded-full hover:bg-elevated disabled:cursor-default disabled:opacity-30'
 const sectionTitle = 'mb-3 flex items-center gap-2 text-base font-bold'
 
+function phaseBarClass(phase: ShotStep['phase']) {
+  switch (phase) {
+    case '运镜':
+      return 'bg-rec'
+    case '节奏':
+      return 'bg-tele'
+    default:
+      return 'bg-wide'
+  }
+}
+
 function ShotContent({ card, onOpenChapter, deviceModel = 'pocket-4p', focalUnit = 'zoom' }:
   Pick<ShotDetailSheetProps, 'card' | 'onOpenChapter' | 'deviceModel' | 'focalUnit'>) {
   const [stepIndex, setStepIndex] = useState(0)
   const { steps, diagram } = card
   const params = adaptShotParamsForDevice(card.params, deviceModel, focalUnit)
   const format = (value: string) => formatFocalText(value, deviceModel, focalUnit)
+  const totalSec = steps.reduce((sum, step) => sum + step.durationSec, 0)
   const readings = [
     ['镜头光圈', params.lensLabel],
     ['云台与跟拍速度', params.gimbalLabel],
@@ -40,7 +52,7 @@ function ShotContent({ card, onOpenChapter, deviceModel = 'pocket-4p', focalUnit
   ]
   const lensColor = params.lens === 'tele-60mm' ? 'text-tele' : 'text-wide'
   return (
-    <div className="space-y-6 px-4 pt-5 pb-8 sm:px-6">
+    <div className="space-y-7 px-4 pt-5 pb-8 sm:px-6">
       <div>
         <div className="flex flex-wrap items-center gap-2 text-xs font-semibold text-secondary">
           <span className="text-rec-label">{card.difficulty}</span>
@@ -50,22 +62,74 @@ function ShotContent({ card, onOpenChapter, deviceModel = 'pocket-4p', focalUnit
         <h2 id="shot-title" className="mt-2 text-xl font-bold sm:text-2xl">{format(card.title)}</h2>
         <p className="mt-2 text-sm leading-6 text-secondary">{format(card.summary)}</p>
       </div>
-      <div className="grid gap-5 md:grid-cols-[1.1fr_1fr]">
+
+      <div className="grid gap-6 md:grid-cols-[1.1fr_1fr]">
         <figure className="min-w-0">
-          <TopDownDiagram deviceModel={deviceModel} focalUnit={focalUnit} diagram={diagram} lens={params.lens} interactive activeStepIndex={stepIndex}
-            onActiveStepChange={setStepIndex} className="overflow-hidden rounded-2xl border border-strong" />
+          <TopDownDiagram
+            deviceModel={deviceModel}
+            focalUnit={focalUnit}
+            diagram={diagram}
+            lens={params.lens}
+            interactive
+            activeStepIndex={stepIndex}
+            onActiveStepChange={setStepIndex}
+            className="overflow-hidden rounded-2xl border border-strong"
+          />
           <figcaption className="mt-2 text-sm leading-6 text-secondary">{format(diagram.description)}</figcaption>
         </figure>
+
         <section>
-          <h3 className={sectionTitle}>运镜流程时间轴</h3>
-          <ol className="space-y-2">
+          <div className="mb-3 flex items-baseline justify-between gap-2">
+            <h3 className="text-base font-bold">运镜流程时间轴</h3>
+            <span className="font-mono-tech text-xs font-semibold text-secondary">共 {totalSec}s</span>
+          </div>
+
+          <div
+            role="group"
+            aria-label="运镜时间比例轴"
+            data-part="proportional-timeline"
+            className="mb-4 flex gap-1.5"
+          >
+            {steps.map((step, idx) => {
+              const active = idx === stepIndex
+              return (
+                <button
+                  key={`${step.phase}-${idx}`}
+                  type="button"
+                  aria-pressed={active}
+                  aria-label={`${step.phase} ${step.durationSec}秒`}
+                  style={{ flexGrow: step.durationSec, flexBasis: 0 }}
+                  onClick={() => setStepIndex(idx)}
+                  className="group flex min-h-11 min-w-0 flex-col justify-end gap-1.5 rounded-lg px-1 py-1 text-left hover:bg-elevated/60"
+                >
+                  <span className="flex items-baseline justify-between gap-1 truncate text-[11px] leading-none">
+                    <span className={`truncate font-bold ${active ? 'text-primary' : 'text-secondary'}`}>
+                      {step.phase}
+                    </span>
+                    <span className={`font-mono-tech shrink-0 ${active ? 'font-bold text-rec-label' : 'text-muted'}`}>
+                      {step.durationSec}s
+                    </span>
+                  </span>
+                  <span
+                    className={`block h-2 w-full rounded-full transition-opacity ${phaseBarClass(step.phase)} ${active ? 'opacity-100' : 'opacity-30 group-hover:opacity-60'}`}
+                  />
+                </button>
+              )
+            })}
+          </div>
+
+          <ol className="divide-y divide-subtle border-y border-subtle">
             {steps.map((step, idx) => (
               <li key={step.phase}>
-                <button type="button" aria-pressed={idx === stepIndex} onClick={() => setStepIndex(idx)}
-                  className="w-full rounded-xl border border-subtle bg-surface p-3 text-left hover:border-strong aria-pressed:border-rec aria-pressed:bg-rec/5">
+                <button
+                  type="button"
+                  aria-pressed={idx === stepIndex}
+                  onClick={() => setStepIndex(idx)}
+                  className="w-full border-l-2 border-transparent py-3 pr-2 pl-3 text-left hover:bg-elevated/40 aria-pressed:border-l-rec aria-pressed:bg-rec/5"
+                >
                   <span className="flex items-baseline gap-2 text-sm font-bold">
                     <span className="shrink-0 text-rec-label">{step.phase}</span>
-                    {format(step.title)}
+                    <span className="text-primary">{format(step.title)}</span>
                     <span className="font-mono-tech ml-auto text-xs text-secondary">{step.durationSec}s</span>
                   </span>
                   <span className="mt-1 block text-sm leading-6 text-secondary">{format(step.instruction)}</span>
@@ -75,43 +139,62 @@ function ShotContent({ card, onOpenChapter, deviceModel = 'pocket-4p', focalUnit
           </ol>
         </section>
       </div>
+
       <section>
-        <h3 className={sectionTitle}><SlidersHorizontal size={17} className="text-rec-label" /> {deviceModel === 'pocket-4p' ? 'Pocket 4P' : 'Pocket 4'} 现场参数仪表盘</h3>
+        <h3 className={sectionTitle}>
+          <SlidersHorizontal size={17} className="text-rec-label" />
+          {deviceModel === 'pocket-4p' ? 'Pocket 4P' : 'Pocket 4'} 开拍参数
+        </h3>
         {params.adaptationNote && (
-          <p className="mb-3 rounded-xl border border-wide/30 bg-wide/5 px-3 py-2 text-sm leading-6 text-wide">
+          <p className="mb-3 border-l-2 border-wide bg-wide/5 py-2 pr-3 pl-3.5 text-sm leading-6 text-wide">
             {params.adaptationNote}
           </p>
         )}
-        <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-strong bg-elevated sm:grid-cols-3">
+        <dl className="grid grid-cols-2 border-y border-subtle sm:grid-cols-3">
           {readings.map(([name, reading], i) => (
-            <div key={name} className={`bg-surface p-3 sm:p-4 ${i === 0 ? 'col-span-2 sm:col-span-1' : ''}`}>
+            <div
+              key={name}
+              className={`border-b border-subtle py-3 pr-3 ${i === 0 ? 'col-span-2 sm:col-span-1' : ''}`}
+            >
               <dt className="text-xs font-medium text-secondary">{name}</dt>
-              <dd className={`font-mono-tech mt-1.5 text-sm font-bold sm:text-base ${i === 0 ? lensColor : 'text-primary'}`}>{reading}</dd>
+              <dd className={`font-mono-tech mt-1 text-sm font-bold sm:text-base ${i === 0 ? lensColor : 'text-primary'}`}>
+                {reading}
+              </dd>
             </div>
           ))}
         </dl>
-        <p className="mt-2 text-xs leading-5 text-secondary">以这些参数试拍，回看高光和肤色，再按现场亮度调整 ND 和 ISO。</p>
       </section>
-      <div className="grid gap-3 sm:grid-cols-2">
-        <aside className="rounded-2xl border border-warm/30 bg-warm/5 p-4">
-          <h3 className="flex items-center gap-2 text-sm font-bold text-warm"><TriangleAlert size={17} />现场避坑提醒</h3>
-          <p className="mt-2 text-sm leading-6">{format(card.pitfall)}</p>
+
+      <div className="grid gap-5 sm:grid-cols-2">
+        <aside className="border-l-2 border-warm bg-warm/5 py-3 pr-4 pl-4">
+          <h3 className="flex items-center gap-2 text-sm font-bold text-warm">
+            <TriangleAlert size={16} />现场避坑提醒
+          </h3>
+          <p className="mt-1.5 text-sm leading-6 text-primary">{format(card.pitfall)}</p>
         </aside>
-        <aside className="rounded-2xl border border-success/30 bg-success/5 p-4">
-          <h3 className="flex items-center gap-2 text-sm font-bold text-success"><Scissors size={17} />AI 剪辑高潜力衔接建议</h3>
-          <p className="mt-2 text-sm leading-6">{format(card.editingTip)}</p>
+        <aside className="border-l-2 border-success bg-success/5 py-3 pr-4 pl-4">
+          <h3 className="flex items-center gap-2 text-sm font-bold text-success">
+            <Scissors size={16} />下一镜怎么接
+          </h3>
+          <p className="mt-1.5 text-sm leading-6 text-primary">{format(card.editingTip)}</p>
         </aside>
       </div>
+
       {!!card.relatedChapterIds?.length && (
         <section>
           <h3 className={sectionTitle}><BookOpen size={17} />相关系统学习章节</h3>
-          <div className="divide-y divide-subtle overflow-hidden rounded-2xl border border-subtle bg-surface">
+          <div className="divide-y divide-subtle border-y border-subtle">
             {card.relatedChapterIds.map((id) => {
               const chapter = LEARNING_CHAPTERS.find((item) => item.id === id)
               if (!chapter) return null
               return (
-                <button key={id} type="button" disabled={!onOpenChapter} onClick={() => onOpenChapter?.(id)}
-                  className="flex min-h-12 w-full items-center gap-3 px-4 py-3 text-left text-sm font-semibold enabled:hover:bg-elevated disabled:cursor-default">
+                <button
+                  key={id}
+                  type="button"
+                  disabled={!onOpenChapter}
+                  onClick={() => onOpenChapter?.(id)}
+                  className="flex min-h-12 w-full items-center gap-3 px-2 py-3 text-left text-sm font-semibold enabled:hover:bg-elevated/60 disabled:cursor-default"
+                >
                   <span className="font-mono-tech text-rec-label">{chapter.chapterNo}</span>
                   {format(chapter.title)}
                   {onOpenChapter && <ArrowUpRight className="ml-auto shrink-0 text-secondary" size={16} />}

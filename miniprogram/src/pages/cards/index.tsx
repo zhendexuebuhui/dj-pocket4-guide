@@ -57,7 +57,7 @@ export default function Cards() {
     </View>
     <View className={'row search' + (focused ? ' focused' : '')}>
       <Icon name="search" size={17} />
-      <Input className="grow" value={query} confirmType="search" placeholder="搜索场景、运镜、焦段或云台模式"
+      <Input className="grow" value={query} confirmType="search" placeholder="搜「夜景」「情侣」「防抖」「1/12s」"
         onFocus={() => setFocused(true)} onBlur={() => setFocused(false)}
         placeholderClass="muted" onInput={e => search(e.detail.value)} />
       {!!query && <Button className="control" onClick={() => search('')}>清空</Button>}
@@ -68,7 +68,6 @@ export default function Cards() {
         <View key={item.id} className="filter-item">
           <Button className={'control ' + (category === item.id ? 'selected' : '')}
             onClick={() => { select(item.id); setPeople('all') }}>{item.label}</Button>
-          {item.badge && <Text className={'hot-badge' + (category === item.id ? ' active' : '')}>{item.badge}</Text>}
         </View>
       ))}
     </ScrollView>

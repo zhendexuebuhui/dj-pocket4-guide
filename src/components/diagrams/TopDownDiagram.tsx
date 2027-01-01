@@ -11,6 +11,7 @@ interface TopDownDiagramProps {
   deviceModel?: DeviceModel
   focalUnit?: FocalUnit
   compact?: boolean
+  showHeightOsd?: boolean
   interactive?: boolean
   activeStepIndex?: number
   onActiveStepChange?: (idx: number) => void
@@ -150,8 +151,8 @@ function Pill({ x, width, text, color = foreground }: { x: number; width: number
   </g>
 }
 
-function Scene({ diagram, lens, time, compact, mode, rotation, deviceModel, focalUnit, onRotate }: {
-  diagram: DiagramSpec; lens: LensChoice; time: number; compact: boolean; mode: DiagramMode
+function Scene({ diagram, lens, time, compact, showHeightOsd, mode, rotation, deviceModel, focalUnit, onRotate }: {
+  diagram: DiagramSpec; lens: LensChoice; time: number; compact: boolean; showHeightOsd: boolean; mode: DiagramMode
   rotation: number; deviceModel: DeviceModel; focalUnit: FocalUnit; onRotate?: (angle: number) => void
 }) {
   const id = useId().replace(/:/g, '')
@@ -167,7 +168,7 @@ function Scene({ diagram, lens, time, compact, mode, rotation, deviceModel, foca
   const draggable = spatial && onRotate
   const description = formatFocalText(diagram.description, deviceModel, focalUnit)
   return (
-    <svg viewBox="0 0 320 205" role="img" aria-label={description}
+    <svg viewBox="0 0 320 205" role="img" aria-label={description} data-mode={spatial ? '3d' : '2d'}
       className={`block w-full bg-elevated ${draggable ? 'touch-pan-y cursor-grab select-none active:cursor-grabbing' : ''}`}
       onPointerDown={(event) => {
         if (!draggable || event.button !== 0) return
@@ -255,15 +256,30 @@ function Scene({ diagram, lens, time, compact, mode, rotation, deviceModel, foca
         <circle cx="-2" r="2.3" fill={base} />
       </g>
       <path d="M6 17V6H17M303 6H314V17M6 188V199H17M303 199H314V188" fill="none" stroke={secondary} opacity=".65" />
-      <Pill x={12} width={56} text={spatial ? '3D 透视' : '2D 俯视'} />
-      {elevationNote && <Pill x={73} width={Math.min(150, 14 + Array.from(elevationNote).reduce((n,c) => n + (c.charCodeAt(0) > 255 ? 10 : 6), 0))} text={elevationNote} color={secondary} />}
-      <g className="font-mono-tech"><Pill x={230} width={78} text={optic.label} color={color} /></g>
+      {compact ? (
+        <>
+          {showHeightOsd && elevationNote && (
+            <text x="16" y="21" textAnchor="start" fill={secondary} fontSize="10" fontWeight="600" className="font-mono-tech">
+              {elevationNote}
+            </text>
+          )}
+          <text x="304" y="21" textAnchor="end" fill={color} fontSize="11" fontWeight="700" className="font-mono-tech">
+            {optic.label}
+          </text>
+        </>
+      ) : (
+        <>
+          <Pill x={12} width={56} text={spatial ? '3D 透视' : '2D 俯视'} />
+          {elevationNote && <Pill x={73} width={Math.min(150, 14 + Array.from(elevationNote).reduce((n,c) => n + (c.charCodeAt(0) > 255 ? 10 : 6), 0))} text={elevationNote} color={secondary} />}
+          <g className="font-mono-tech"><Pill x={230} width={78} text={optic.label} color={color} /></g>
+        </>
+      )}
     </svg>
   )
 }
 
 export function TopDownDiagram({
-  diagram, lens = 'wide-20mm', deviceModel = 'pocket-4p', focalUnit = 'zoom', compact = false, interactive = false,
+  diagram, lens = 'wide-20mm', deviceModel = 'pocket-4p', focalUnit = 'zoom', compact = false, showHeightOsd = false, interactive = false,
   activeStepIndex, onActiveStepChange, className = '',
 }: TopDownDiagramProps) {
   const { camera } = diagram
@@ -329,7 +345,7 @@ export function TopDownDiagram({
 
   return (
     <div className={className}>
-      <Scene diagram={diagram} lens={lens} compact={compact} time={time} mode={mode} rotation={rotation}
+      <Scene diagram={diagram} lens={lens} compact={compact} showHeightOsd={showHeightOsd} time={time} mode={mode} rotation={rotation}
         deviceModel={deviceModel} focalUnit={focalUnit} onRotate={interactive ? setRotation : undefined} />
       {interactive && (
         <div className="border-t border-subtle bg-surface px-3 py-2">
