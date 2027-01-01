@@ -7,6 +7,7 @@ export default defineAppConfig({
     backgroundColor: '#0A0B0E',
   },
   tabBar: {
+    custom: true,
     backgroundColor: '#12151C',
     color: '#98A2B3',
     selectedColor: '#FF6A2B',

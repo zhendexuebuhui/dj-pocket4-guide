@@ -9,6 +9,7 @@ const { createCanvas, loadImage } = require('@napi-rs/canvas')
 const css = fs.readFileSync(path.resolve(__dirname, '../../src/index.css'), 'utf8')
 const icons = {
   cards: 'Clapperboard', learn: 'BookOpen', tools: 'SlidersHorizontal',
+  'cards-ink': 'Clapperboard', 'learn-ink': 'BookOpen', 'tools-ink': 'SlidersHorizontal',
   sun: 'Sun', moon: 'Moon', search: 'Search', 'search-rec': 'Search', close: 'X', empty: 'SearchX',
   aperture: 'Aperture', 'aperture-wide': 'Aperture', 'aperture-tele': 'Aperture',
   star: 'Star', saved: 'Star', favorite: 'Star',
@@ -35,6 +36,7 @@ const tones = {
   'footprints-warm': 'accent-amber', 'crosshair-warm': 'accent-amber', 'wind-warm': 'accent-amber',
   scissors: 'accent-emerald', done: 'accent-emerald', settings: 'rec-label', pointer: 'rec-label',
   play: 'ink', pause: 'ink', check: 'ink', arrow: 'ink',
+  'cards-ink': 'ink', 'learn-ink': 'ink', 'tools-ink': 'ink',
 }
 async function renderIcons(emit) {
   for (const theme of ['dark', 'daylight']) {

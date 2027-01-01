@@ -80,7 +80,8 @@ page { font-family: "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", "Microsof
 @media (max-width: 367px) { .brand text { display: none; } }
 @media (min-width: 400px) { .toolbar { gap: 8px; } .brand { font-size: 16px; } }
 @media (min-width: 640px) { .toolbar .switch .control { width: 48px; } }
-.content { margin: 0 auto; padding: 16px 16px calc(28px + env(safe-area-inset-bottom)); max-width: 660px; box-sizing: border-box; }
+.content { margin: 0 auto; padding: 16px 16px calc(76px + env(safe-area-inset-bottom)); max-width: 660px; box-sizing: border-box; }
+.screen.detail .content { padding-bottom: calc(28px + env(safe-area-inset-bottom)); }
 .heading { font-size: 22px; font-weight: 700; margin-bottom: 12px; line-height: 1.3; }
 .count { color: var(--rec-label); font-size: 16px; font-weight: 700; }
 .meta, .muted { color: var(--text-secondary); font-size: 12px; font-weight: 400; line-height: 20px; }

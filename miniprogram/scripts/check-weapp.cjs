@@ -36,8 +36,19 @@ assert.match(wxss, /\.filmstrip\{/)
 assert.match(wxss, /\.gimbal-axis\{/)
 assert.match(wxss, /\.rescue-card\{/)
 assert.doesNotMatch(wxss, /\.hot-badge/)
+assert.equal(config.tabBar.custom, true)
 assert.equal(config.tabBar.selectedColor, '#FF6A2B')
 assert.deepEqual(config.tabBar.list.map(t => t.text), ['快速示例', '系统学习', '现场工具'])
+for (const ext of ['.js', '.json', '.wxml', '.wxss']) {
+  const f = path.join(dist, 'custom-tab-bar/index' + ext)
+  assert.ok(fs.statSync(f).size > 0, 'custom-tab-bar/index' + ext)
+}
+const tabWxss = fs.readFileSync(path.join(dist, 'custom-tab-bar/index.wxss'), 'utf8')
+assert.match(tabWxss, /\.island-nav\{[^}]*border-radius:\s*9999px/)
+assert.match(tabWxss, /\.island-item\.active\{[^}]*background:\s*var\(--accent-rec\)/)
+for (const key of ['cards', 'learn', 'tools']) {
+  assert.ok(fs.statSync(path.join(dist, 'icons', key + '-ink.png')).size > 0, key + '-ink.png')
+}
 
 async function checkIcons() {
   for (const name of ['cards','learn','tools']) {
@@ -313,8 +324,6 @@ async function main() {
   assert.ok(cards.byClass('panel card hero-card') && cards.contains('演练 3D 轨迹'), 'Hero card missing')
   await until(ready, '43 native previews')
   assert.equal(exportsCount, 43)
-  assert.equal(tabStyle.selectedColor, '#FF6A2B')
-  assert.equal(tabItems[0].selectedIconPath, 'icons/cards-on.png')
   assert.ok(thumbs().every(t => t.cl === 'thumbnail' && t.p2 === 'widthFix' && t.p1))
   assert.match(thumbs()[1].p4, /^data:image\/png;base64,/)
   assert.equal(new Set(thumbs().map(t => t.p4)).size, 43)
@@ -371,8 +380,6 @@ async function main() {
   cards.tap('强光')
   await until(() => cards.contains('/icons/moon-day.png') && exportsCount > initialCount, 'Daylight images')
   assert.ok(cards.contains('暗夜') && cards.root.st.includes('--rec-label: #AC3700'))
-  assert.equal(tabStyle.selectedColor, '#AC3700')
-  assert.equal(tabItems[2].selectedIconPath, 'icons/tools-day-on.png')
   checkDiagrams(cards.root.st)
   cards.tap('4')
   cards.tap('mm')

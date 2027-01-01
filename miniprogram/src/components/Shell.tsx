@@ -17,15 +17,9 @@ export default function Shell({ children, detail = false }: PropsWithChildren<{ 
     }).catch(() => {})
     Taro.setBackgroundColor({ backgroundColor: colors['bg-canvas'] }).catch(() => {})
     if (detail) return
-    Taro.setTabBarStyle({
-      color: colors['text-secondary'], selectedColor: colors['rec-label'],
-      backgroundColor: colors['bg-surface'], borderStyle: day ? 'white' : 'black',
-    }).catch(() => {})
-    const icons = ['cards', 'learn', 'tools']
-    icons.forEach((name, index) => {
-      const icon = 'icons/' + name + (day ? '-day' : '')
-      Taro.setTabBarItem({ index, iconPath: icon + '.png', selectedIconPath: icon + '-on.png' }).catch(() => {})
-    })
+    const pages = Taro.getCurrentPages()
+    const route = pages[pages.length - 1]?.route ?? ''
+    Taro.eventCenter.trigger('guide:tabbar', { theme, route })
   }
 
   useDidShow(() => { visible.current = true; applyTheme() })
@@ -34,7 +28,7 @@ export default function Shell({ children, detail = false }: PropsWithChildren<{ 
     if (visible.current) applyTheme()
   }, [theme])
 
-  return <View className="screen" style={themeStyle(theme)}>
+  return <View className={'screen' + (detail ? ' detail' : '')} style={themeStyle(theme)}>
     <View className="toolbar">
       <View className="brand mono"><View className="rec-dot" /><Text>POCKET</Text></View>
       <View className="switch">
