@@ -4,8 +4,13 @@ import type { Palette } from '../theme'
 
 const pt = (x: number, y: number) => ({ x, y })
 
+export type PaintDiagramOptions = SceneOptions & {
+  compact?: boolean
+  showHeightOsd?: boolean
+}
+
 // All drawing uses the Web diagram's 320 × 205 viewBox. The component owns DPR scaling.
-export function paintDiagram(ctx: CanvasRenderingContext2D, options: SceneOptions, colors: Palette) {
+export function paintDiagram(ctx: CanvasRenderingContext2D, options: PaintDiagramOptions, colors: Palette) {
   const base = colors['bg-elevated'], surface = colors['bg-surface']
   const text = colors['text-primary'], muted = colors['text-secondary']
   const wide = colors['accent-cyan'], rec = colors['accent-rec'], amber = colors['accent-amber']
@@ -266,15 +271,29 @@ export function paintDiagram(ctx: CanvasRenderingContext2D, options: SceneOption
       line([pt(x, y + (y === 6 ? 11 : -11)), pt(x,y), pt(x + (x === 6 ? 11 : -11), y)], muted, 1, .65)
     }
   }
-  function badge(x: number, width: number, value: string, color: string) {
-    rounded(x, 10, width, 19, 5, surface, colors['border-strong'])
-    label(pt(x + width/2, 19.5), value, color)
-  }
-  badge(12, 56, spatial ? '3D 透视' : '2D 俯视', text)
   const note = options.diagram.elevationNote
-  if (note) {
-    const width = Array.from(note).reduce((n,c) => n + (c.charCodeAt(0) > 255 ? 10 : 6), 14)
-    badge(73, Math.min(150, width), note, muted)
+  if (options.compact) {
+    ctx.textBaseline = 'middle'
+    if (options.showHeightOsd && note) {
+      ctx.font = '600 10px "SFMono-Regular", Consolas, monospace'
+      ctx.textAlign = 'left'
+      ctx.fillStyle = muted
+      ctx.fillText(note, 16, 19)
+    }
+    ctx.font = '700 11px "SFMono-Regular", Consolas, monospace'
+    ctx.textAlign = 'right'
+    ctx.fillStyle = lens
+    ctx.fillText(optic.label, 304, 19)
+  } else {
+    function badge(x: number, width: number, value: string, color: string) {
+      rounded(x, 10, width, 19, 5, surface, colors['border-strong'])
+      label(pt(x + width/2, 19.5), value, color)
+    }
+    badge(12, 56, spatial ? '3D 透视' : '2D 俯视', text)
+    if (note) {
+      const width = Array.from(note).reduce((n,c) => n + (c.charCodeAt(0) > 255 ? 10 : 6), 14)
+      badge(73, Math.min(150, width), note, muted)
+    }
+    badge(230, 78, optic.label, lens)
   }
-  badge(230, 78, optic.label, lens)
 }

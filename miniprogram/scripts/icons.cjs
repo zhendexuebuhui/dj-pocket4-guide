@@ -9,17 +9,31 @@ const { createCanvas, loadImage } = require('@napi-rs/canvas')
 const css = fs.readFileSync(path.resolve(__dirname, '../../src/index.css'), 'utf8')
 const icons = {
   cards: 'Clapperboard', learn: 'BookOpen', tools: 'SlidersHorizontal',
-  sun: 'Sun', moon: 'Moon', search: 'Search', empty: 'SearchX', star: 'Star', saved: 'Star',
+  sun: 'Sun', moon: 'Moon', search: 'Search', 'search-rec': 'Search', close: 'X', empty: 'SearchX',
+  aperture: 'Aperture', 'aperture-wide': 'Aperture', 'aperture-tele': 'Aperture',
+  star: 'Star', saved: 'Star', favorite: 'Star',
   warning: 'TriangleAlert', alert: 'CircleAlert', scissors: 'Scissors', settings: 'SlidersHorizontal',
   play: 'Play', pause: 'Pause', check: 'Check', done: 'CircleCheck', reset: 'RotateCcw',
   left: 'ChevronLeft', right: 'ChevronRight', up: 'ChevronUp', down: 'ChevronDown',
-  external: 'ArrowUpRight', arrow: 'ArrowRight', clock: 'Clock3', pointer: 'MousePointerClick',
-  book: 'BookOpen', board: 'Clapperboard', favorite: 'Star',
+  external: 'ArrowUpRight', arrow: 'ArrowRight', clock: 'Clock3',
+  pointer: 'MousePointerClick', 'pointer-wide': 'MousePointerClick',
+  book: 'BookOpen', board: 'Clapperboard',
+  traffic: 'Car', 'traffic-on': 'Car',
+  clouds: 'Cloud', 'clouds-on': 'Cloud',
+  sunset: 'Sunrise', 'sunset-on': 'Sunrise',
+  walk: 'Footprints', 'walk-on': 'Footprints',
+  zap: 'Zap', 'sun-warm': 'Sun', 'sliders-warm': 'Sliders',
+  'footprints-warm': 'Footprints', 'crosshair-warm': 'Crosshair', 'wind-warm': 'Wind',
 }
 const tones = {
   sun: 'text-primary', moon: 'text-primary', favorite: 'text-primary', book: 'text-primary', board: 'text-primary',
-  saved: 'accent-amber', warning: 'accent-amber', alert: 'accent-amber', scissors: 'accent-emerald',
-  done: 'accent-emerald', settings: 'rec-label', pointer: 'rec-label',
+  'search-rec': 'rec-label', 'aperture-wide': 'accent-cyan', 'aperture-tele': 'accent-tele',
+  'pointer-wide': 'accent-cyan',
+  'traffic-on': 'rec-label', 'clouds-on': 'rec-label', 'sunset-on': 'rec-label', 'walk-on': 'rec-label',
+  saved: 'accent-amber', warning: 'accent-amber', alert: 'accent-amber',
+  zap: 'accent-amber', 'sun-warm': 'accent-amber', 'sliders-warm': 'accent-amber',
+  'footprints-warm': 'accent-amber', 'crosshair-warm': 'accent-amber', 'wind-warm': 'accent-amber',
+  scissors: 'accent-emerald', done: 'accent-emerald', settings: 'rec-label', pointer: 'rec-label',
   play: 'ink', pause: 'ink', check: 'ink', arrow: 'ink',
 }
 async function renderIcons(emit) {

@@ -23,14 +23,19 @@ const digest = buffer => createHash('sha256').update(buffer).digest('hex')
 const wxss = fs.readFileSync(path.join(dist, 'app-origin.wxss'), 'utf8')
 assert.match(wxss, /\.selected,\.play,\.slot\{background:var\(--accent-rec\);color:var\(--ink\)/)
 assert.match(wxss, /\.vf-corners::?after\{[^}]*15px 2px/)
-assert.match(wxss, /\.beat\.current\{border-color:var\(--accent-rec\)/)
+assert.match(wxss, /\.beat\.current\{border-left-color:var\(--accent-rec\)/)
 assert.match(wxss, /\.result\{[^}]*color:var\(--rec-label\)/)
 assert.match(wxss, /\.monitor\{[^}]*padding-top:64\.0625%/)
 assert.match(wxss, /\.rec-dot\{[^}]*background:var\(--accent-rec\)/)
-assert.match(wxss, /\.lens-filter \.choice\.selected\{[^}]*background:var\(--bg-elevated\)/)
-assert.match(wxss, /\.track view\{background:var\(--accent-emerald\)/)
-assert.match(wxss, /\.hot-badge\{[^}]*background:var\(--accent-rec\)/)
-assert.match(wxss, /\.hot-badge\.active\{background:var\(--ink\);color:var\(--accent-rec\)/)
+assert.match(wxss, /\.utab\.active\{[^}]*border-bottom-color:var\(--text-primary\)/)
+assert.match(wxss, /\.led-seg\.on\{background:var\(--accent-emerald\)/)
+assert.match(wxss, /\.timeline-track\{display:flex/)
+assert.match(wxss, /\.control\.fov-card\.wide\.selected\{border-color:var\(--accent-cyan\)/)
+assert.match(wxss, /\.shutter-disc\{/)
+assert.match(wxss, /\.filmstrip\{/)
+assert.match(wxss, /\.gimbal-axis\{/)
+assert.match(wxss, /\.rescue-card\{/)
+assert.doesNotMatch(wxss, /\.hot-badge/)
 assert.equal(config.tabBar.selectedColor, '#FF6A2B')
 assert.deepEqual(config.tabBar.list.map(t => t.text), ['快速示例', '系统学习', '现场工具'])
 
@@ -124,6 +129,15 @@ function checkDiagrams(style) {
       }
     }
   }
+  // Verify compact list mode omits top pill badge text while keeping lens OSD
+  labels.length = 0
+  const hero = SHOT_CARDS.find(c => c.id === 'p1-hero-orbit')
+  mod.exports.paintDiagram(context, {
+    diagram: hero.diagram, lens: hero.params.lens, time: 0, mode: '3d', rotation: 0,
+    deviceModel: 'pocket-4p', focalUnit: 'zoom', compact: true, showHeightOsd: true,
+  }, colors)
+  assert.ok(!labels.includes('3D 透视'), 'Compact diagram must omit 3D pill')
+  if (hero.diagram.elevationNote) assert.ok(labels.includes(hero.diagram.elevationNote), 'Hero OSD height missing')
   console.log(count + ' finite Canvas drawings across ' + SHOT_CARDS.length + ' cards')
 }
 const canvas = {
@@ -225,17 +239,28 @@ async function load(route, options = {}) {
       if (found) return found
     }
   }
-  function tap(value, type = 'tap', touches = [], detail = {}) {
-    const node = find(root, n => n.cl === value || n.cn?.some(child => child.v === value))
-    assert.ok(node, 'Missing control ' + value)
+  function findAll(node, predicate, out = []) {
+    if (predicate(node)) out.push(node)
+    for (const child of node.cn || []) findAll(child, predicate, out)
+    return out
+  }
+  function dispatch(node, type = 'tap', touches = [], detail = {}) {
     const target = { id: node.sid, dataset: { sid: node.sid } }
     const event = { type, touches, target, currentTarget: target, detail, timeStamp: Date.now() }
     page.eh(event)
     // WeChat invokes both bound handlers. Taro batches them at the outer card.
     if (node.cl?.startsWith('control star')) {
-      const card = find(root, item => item.cl === 'panel card' && find(item, n => n === node))
-      page.eh({ ...event, currentTarget: { id: card.sid, dataset: { sid: card.sid } } })
+      const card = find(root, item => item.cl?.startsWith('panel card') && find(item, n => n === node))
+      if (card) page.eh({ ...event, currentTarget: { id: card.sid, dataset: { sid: card.sid } } })
     }
+  }
+  function tap(value, type = 'tap', touches = [], detail = {}) {
+    const node = find(root, n => n.cl === value)
+      || find(root, n => n.cl?.includes('control') && n.cn?.some(child => child.v === value))
+      || find(root, n => n.cl?.includes('control') && n.cn?.some(child => child.cn?.some(grand => grand.v === value)))
+      || find(root, n => n.cn?.some(child => child.v === value))
+    assert.ok(node, 'Missing control ' + value)
+    dispatch(node, type, touches, detail)
   }
   const contains = text => JSON.stringify(root).includes(text)
   function share(query = '') {
@@ -246,18 +271,25 @@ async function load(route, options = {}) {
     assert.equal(timeline.title, message.title)
     assert.equal(timeline.query ?? '', query)
   }
-  return { page, tap, updates, root, contains, share, byClass: cls => find(root, node => node.cl === cls) }
+  return { page, tap, dispatch, findAll, updates, root, contains, share, byClass: cls => find(root, node => node.cl === cls) }
 }
 
 function verifyPreviews(thumbs, theme, deviceModel, focalUnit) {
   const { SHOT_CARDS, paintDiagram, themes, adaptShotParamsForDevice } = require('../dist/common.js')
+  const heroIdx = SHOT_CARDS.findIndex(c => c.id === 'p1-hero-orbit')
+  const ordered = heroIdx > 0
+    ? [SHOT_CARDS[heroIdx], ...SHOT_CARDS.slice(0, heroIdx), ...SHOT_CARDS.slice(heroIdx + 1)]
+    : SHOT_CARDS
   const expected = createCanvas(640,410)
   const ctx = expected.getContext('2d')
   ctx.scale(2,2)
-  assert.equal(thumbs.length, SHOT_CARDS.length)
-  for (const [index, card] of SHOT_CARDS.entries()) {
+  assert.equal(thumbs.length, ordered.length)
+  for (const [index, card] of ordered.entries()) {
     const { lens } = adaptShotParamsForDevice(card.params, deviceModel, focalUnit)
-    paintDiagram(ctx, { diagram: card.diagram, lens, time: 0, rotation: 0, mode: '3d', deviceModel, focalUnit }, themes[theme])
+    paintDiagram(ctx, {
+      diagram: card.diagram, lens, time: 0, rotation: 0, mode: '3d', deviceModel, focalUnit,
+      compact: true, showHeightOsd: index === 0 && card.id === 'p1-hero-orbit',
+    }, themes[theme])
     const src = thumbs[index].p4
     const actual = src.startsWith('data:') ? digest(Buffer.from(src.split(',')[1], 'base64')) : previewImages.get(src)
     assert.equal(actual, digest(expected.toBuffer('image/png')), card.id + ' thumbnail mismatch')
@@ -276,7 +308,9 @@ async function main() {
   assert.equal(JSON.stringify(cards.root).match(/"cl":"preview-source"/g)?.length, 1)
   assert.equal(cards.byClass('drawing'), undefined)
   assert.ok(cards.contains('强光') && cards.contains('/icons/sun.png') && cards.contains('/icons/search.png'))
-  assert.ok(cards.contains('跨年 · 新年') && cards.contains('HOT'))
+  assert.ok(cards.contains('跨年 · 新年') && !cards.contains('HOT'), 'No HOT badge')
+  assert.ok(!cards.contains('43 张'), 'Unfiltered title omits decorative count')
+  assert.ok(cards.byClass('panel card hero-card') && cards.contains('演练 3D 轨迹'), 'Hero card missing')
   await until(ready, '43 native previews')
   assert.equal(exportsCount, 43)
   assert.equal(tabStyle.selectedColor, '#FF6A2B')
@@ -290,11 +324,19 @@ async function main() {
   await checkIcons()
   assert.equal(JSON.parse(store).theme, 'dark')
   cards.share()
-  cards.tap('control star')
+  cards.tap('control star hero-star')
   await until(() => JSON.parse(store).favoriteCardIds.length === 1, 'Quick favorite')
   assert.equal(destination, undefined)
-  cards.tap('control star warm')
+  cards.tap('control star hero-star warm')
   await until(() => JSON.parse(store).favoriteCardIds.length === 0, 'Quick unfavorite')
+  // Cycle lens button: 全部 -> 1× -> 3× -> 全部
+  cards.tap('control mono lens-cycle')
+  await until(() => cards.byClass('control mono lens-cycle wide-pill') && cards.contains('匹配'), 'Lens cycle to wide')
+  cards.tap('control mono lens-cycle wide-pill')
+  await until(() => cards.byClass('control mono lens-cycle tele-pill'), 'Lens cycle to tele')
+  cards.tap('control mono lens-cycle tele-pill')
+  await until(() => cards.byClass('control mono lens-cycle') && !cards.contains('匹配'), 'Lens cycle back to all')
+  // Category & portrait sub-filters
   cards.tap('跨年 · 新年')
   await until(() => cards.contains('烟花盛放') && cards.contains('飘雪逆光') && cards.contains('跨年倒计时') && !cards.contains('电影感前推聚焦'), 'New Year filter')
   cards.tap('主角人物')
@@ -303,20 +345,26 @@ async function main() {
   await until(() => !cards.contains('电影感前推聚焦'), 'Two people filter')
   cards.tap('全部')
   await until(() => cards.contains('电影感前推聚焦'), 'Clear category')
-  cards.tap('grow', 'focus')
-  await until(() => cards.byClass('row search focused'), 'Search highlight')
-  cards.tap('grow', 'blur')
-  cards.tap('grow','input',[],{ value: 'ActiveTrack 7.0 40mm 3×' })
-  await until(() => cards.contains('清空') && !cards.contains('倒退引导跟拍'), 'Search')
+  // Single-row inline search expand, collapse with orange dot, clear
+  cards.tap('control filter-search')
+  await until(() => cards.byClass('mobile-search-bar'), 'Inline search expand')
+  cards.tap('grow', 'input', [], { value: 'ActiveTrack 7.0 40mm 3×' })
+  await until(() => cards.contains('清空') && cards.contains('匹配') && !cards.contains('倒退引导跟拍'), 'Search')
   assert.ok(cards.contains('电影感前推聚焦'))
-  cards.tap('清空')
+  cards.tap('收起')
+  await until(() => cards.byClass('search-dot'), 'Search dot when collapsed with query')
+  cards.tap('control filter-search has-query')
+  await until(() => cards.byClass('mobile-search-bar'), 'Reopen search')
+  cards.tap('control search-clear')
   await until(() => cards.contains('倒退引导跟拍'), 'Clear search')
+  cards.tap('取消')
+  await until(() => cards.byClass('control filter-search'), 'Close search bar')
   cards.tap('收藏夹')
   await until(() => cards.contains('清空筛选'), 'Empty favorites')
   cards.tap('清空筛选')
   await until(() => cards.contains('倒退引导跟拍'), 'Reset all filters')
   await until(ready, 'Restore previews')
-  assert.ok(exportsCount <= 46, 'Only the failed temporary path may be regenerated')
+  assert.ok(exportsCount <= 46, 'Only failed or non-hero variant paths may be regenerated')
   const darkUrls = thumbs().map(t => t.p4)
   const initialCount = exportsCount
   checkDiagrams(styleDark)
@@ -337,7 +385,9 @@ async function main() {
   cards.tap('暗夜')
   await until(() => cards.contains('/icons/sun.png') && ready(), 'Restore dark')
   assert.deepEqual(thumbs().map(t => t.p4), darkUrls, 'Previous setting should reuse native paths')
-  console.log('Verified 43 distinct preview URLs, both palettes, 2x PNGs, fallback and cache reuse')
+  console.log('Verified 43 distinct preview URLs, Hero card, compact filter bar, both palettes, 2x PNGs, fallback and cache reuse')
+
+  // Open standard card #1 (p1-dolly-in)
   cards.tap('panel card')
   await until(() => destination, 'No navigation')
   cards.page.onHide()
@@ -345,6 +395,7 @@ async function main() {
   const detail = await load(url.pathname.slice(1), Object.fromEntries(url.searchParams))
   detail.share(url.search.slice(1))
   assert.ok(detail.contains('/icons/warning.png') && detail.contains('/icons/scissors.png'))
+  assert.ok(detail.byClass('timeline-track'), 'Proportional timeline missing')
   await until(() => labels.includes('3D 透视') && detail.updates.length > 1, 'No detail drawing')
   for (const field of ['x','clientX','pageX']) {
     detail.tap('drawing', 'touchstart', [{ [field]: 0, identifier: 1 }])
@@ -356,12 +407,15 @@ async function main() {
   }
   detail.tap('2D 俯视')
   await until(() => labels.includes('2D 俯视'), 'No overhead view')
+  // Tap proportional timeline segment 2 (运镜)
+  const segs = detail.findAll(detail.root, n => n.cl === 'timeline-seg' || n.cl === 'timeline-seg active')
+  assert.ok(segs.length >= 2, 'Timeline segments missing')
   const beforeSeek = detail.updates.length
-  detail.tap('运镜')
-  await until(() => JSON.stringify(detail.updates.slice(beforeSeek)).includes('2.0'), 'No phase seek')
-  detail.tap('panel beat')
-  await until(() => detail.byClass('time').cn[0].v === '0.0', 'No timeline seek')
-  assert.ok(JSON.stringify(detail.byClass('panel beat current')).includes('起幅'))
+  detail.dispatch(segs[1])
+  await until(() => JSON.stringify(detail.updates.slice(beforeSeek)).includes('2.0'), 'No timeline segment seek')
+  detail.tap('beat')
+  await until(() => detail.byClass('time').cn[0].v === '0.0', 'No step seek')
+  assert.ok(JSON.stringify(detail.byClass('beat current')).includes('起幅'))
   detail.tap('收藏')
   await until(() => JSON.parse(store).favoriteCardIds.includes(url.searchParams.get('id')), 'Favorite missing')
   detail.tap('4')
@@ -387,9 +441,11 @@ async function main() {
   saved.page.onHide()
   saved.page.onUnload()
   pages.pop()
+
   const learn = await load('pages/learn/index')
   learn.share()
   assert.ok(learn.root.st.includes('#F5F4EF'))
+  assert.ok(learn.byClass('underline-tabs learn-tabs'), 'Learn underline tabs')
   learn.tap('已学')
   await until(() => learn.contains('复习'), 'Completed filter')
   learn.tap('全部')
@@ -401,7 +457,7 @@ async function main() {
     const id = 'ch-0' + n
     const c = await load('pages/chapter/index', { id })
     c.share('id=' + id)
-    assert.ok(c.contains('通用影视原理') && c.contains('AI 剪辑赋能'))
+    assert.ok(c.contains('通用影视原理') && c.contains('剪辑怎么接'))
     if (n === 1) {
       c.tap('hotspot right')
       await until(() => c.contains('取自主摄中心'), 'Anatomy crop')
@@ -422,8 +478,8 @@ async function main() {
       await until(() => drawings > before && c.contains({2:'偏暗',3:'透视压缩',6:'液面上升'}[n]), 'Interactive lab ' + n)
     }
     if (n === 7) {
-      c.tap('row link')
-      await until(() => c.contains('50Hz'), 'Quick rescue')
+      c.tap('row rescue-head')
+      await until(() => c.contains('50Hz') && c.contains('秒级处方'), 'Quick rescue')
       c.tap('打开现场工具')
       await until(() => destination === '/pages/tools/index', 'Switch to tools')
     }
@@ -431,36 +487,50 @@ async function main() {
     c.page.onUnload()
     pages.pop()
   }
+
   const tools = await load('pages/tools/index')
   tools.share('tab=0')
-  assert.ok(tools.contains('vf-corners') && tools.contains('mono wide selected') && tools.contains('ND64'))
+  assert.ok(tools.byClass('underline-tabs') && tools.byClass('dial-box') && tools.byClass('ev-ribbon') && tools.byClass('shutter-disc'))
+  assert.ok(tools.contains('vf-corners') && tools.contains('fov-card mono wide selected') && tools.contains('ND64'))
   assert.match(tools.root.cn[1].cn[3].st, /display:\s*none/)
   tools.tap('60mm f/1.8')
   tools.tap('240')
   await until(() => tools.contains('200fps'), 'Telephoto warning')
-  assert.ok(tools.contains('mono tele selected'))
+  assert.ok(tools.contains('fov-card mono tele selected'))
   tools.tap('4')
   await until(() => tools.contains('慢动作不支持 40mm'), 'Crop warning')
+  // Timelapse tab + interval dial + compression & filmstrip
   tools.tap('延时速算')
   await until(() => /display:\s*none/.test(tools.root.cn[1].cn[2].st), 'Hide ND calculator')
+  assert.ok(tools.byClass('ratio-badge') && tools.byClass('filmstrip'))
   tools.tap('日出日落')
+  await until(() => tools.contains('推荐 4s'), 'Sunset default interval')
+  tools.tap('2s')
+  await until(() => tools.contains('2s · 8s · 25 FPS'), 'Custom interval dial')
   tools.tap('15s')
   tools.tap('30fps')
   await until(() => tools.contains('450 帧'), 'Timelapse')
+  // C1-C4 Presets + mode dial highlight + gimbal axis
   tools.tap('C1–C4 预设')
-  await until(() => tools.contains('无损人像特写档'), 'Single-camera preset')
+  await until(() => tools.contains('无损人像特写档') && tools.byClass('panel preset-dial') && tools.byClass('gimbal-axis'), 'Single-camera preset')
+  tools.tap('C3')
+  await until(() => tools.contains('当前档位'), 'Preset dial highlight')
+  tools.tap('C3')
+  await until(() => !tools.contains('当前档位'), 'Preset dial restore')
+  // Checklist 10-slot LED + Troubleshooting diagnostic cards
   tools.tap('30秒清单 & 急救')
-  await until(() => tools.contains('擦净主摄镜头'), 'Checklist tab')
+  await until(() => tools.contains('擦净主摄镜头') && tools.byClass('led-bar') && tools.contains('PRE-FLIGHT'), 'Checklist tab')
   tools.share('tab=3')
   tools.tap('check')
-  await until(() => JSON.parse(store).checkedChecklistIds.length === 1, 'Checklist missing')
+  await until(() => JSON.parse(store).checkedChecklistIds.length === 1 && tools.contains('led-seg on'), 'Checklist LED')
   tools.tap('重置清单')
   await until(() => JSON.parse(store).checkedChecklistIds.length === 0, 'Checklist reset')
-  tools.tap('row link')
-  await until(() => tools.contains('50Hz'), 'Troubleshooting')
-  tools.tap('row link')
+  tools.tap('row rescue-head')
+  await until(() => tools.contains('50Hz') && tools.contains('param-chip'), 'Troubleshooting diagnostic card')
+  tools.tap('row rescue-head')
   await until(() => !tools.contains('50Hz'), 'Collapse rescue')
   tools.page.onHide()
+
   const bytes = fs.readdirSync(dist, { recursive: true }).reduce((sum, file) => {
     const stat = fs.statSync(path.join(dist, file))
     if (stat.isFile()) assert.doesNotMatch(fs.readFileSync(path.join(dist, file), 'utf8'), /<svg|github\.com/i, file)

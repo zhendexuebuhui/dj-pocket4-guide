@@ -31,6 +31,8 @@ export default function DiagramCanvas({ card }: { card: ShotCard }) {
   const active = Math.max(0, phases.filter(f => f.timeSec <= time).length - 1)
   const draggable = mode === '3d'
   const format = (value: string) => formatFocalText(value, deviceModel, focalUnit)
+  const totalSec = steps.reduce((sum, s) => sum + s.durationSec, 0)
+  const barTone = (phase: string) => phase === '运镜' ? 'seg-rec' : phase === '节奏' ? 'seg-tele' : 'seg-wide'
 
   useDidHide(() => setPlaying(false))
   useEffect(() => {
@@ -123,16 +125,37 @@ export default function DiagramCanvas({ card }: { card: ShotCard }) {
     </View>
   </View>
   <View className="muted">{format(diagram.description)}</View>
-  <View className="subhead">运镜流程时间轴</View>
-  {steps.map((step, index) => <View key={step.phase}
-    className={'panel beat' + (active === index ? ' current' : '')}
-    onClick={() => seek(phases[index]?.timeSec ?? 0)}>
-    <View className="row">
-      <Text className="rec">{step.phase}</Text>
-      <Text className="grow bold">{format(step.title)}</Text>
-      <Text className="meta mono">{step.durationSec}s</Text>
-    </View>
-    <View className="copy">{format(step.instruction)}</View>
-  </View>)}
+  <View className="row timeline-head">
+    <Text className="subhead">运镜流程时间轴</Text>
+    <Text className="meta mono">共 {totalSec}s</Text>
+  </View>
+  <View className="timeline-track">
+    {steps.map((step, index) => (
+      <View
+        key={step.phase + index}
+        className={'timeline-seg' + (active === index ? ' active' : '')}
+        style={{ flexGrow: step.durationSec, flexBasis: 0 }}
+        onClick={() => seek(phases[index]?.timeSec ?? 0)}
+      >
+        <View className="timeline-seg-top">
+          <Text className="timeline-seg-phase">{step.phase}</Text>
+          <Text className={'timeline-seg-sec mono' + (active === index ? ' rec' : '')}>{step.durationSec}s</Text>
+        </View>
+        <View className={'seg-bar ' + barTone(step.phase) + (active === index ? ' on' : '')} />
+      </View>
+    ))}
+  </View>
+  <View className="step-list">
+    {steps.map((step, index) => <View key={step.phase}
+      className={'beat' + (active === index ? ' current' : '')}
+      onClick={() => seek(phases[index]?.timeSec ?? 0)}>
+      <View className="row">
+        <Text className="rec">{step.phase}</Text>
+        <Text className="grow bold">{format(step.title)}</Text>
+        <Text className="meta mono">{step.durationSec}s</Text>
+      </View>
+      <View className="copy">{format(step.instruction)}</View>
+    </View>)}
+  </View>
   </>
 }

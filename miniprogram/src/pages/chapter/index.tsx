@@ -17,27 +17,27 @@ function Reading({ section, number }: { section: ChapterSection; number: number 
   const table = s.comparison
   return <View className="reading">
     <View className="title"><Text className="rec mono">0{number}　</Text>{s.title}</View>
-    <View className="panel">
-      <View className="principle">
-        <View className="legend">通用影视原理</View>
-        <View>{s.universalPrinciple}</View>
+    <View className="reading-body">
+      <View className="sec-block principle-bar">
+        <View className="sec-label muted">通用影视原理</View>
+        <View className="sec-copy">{s.universalPrinciple}</View>
       </View>
-      <View className="practice">
-        <View className="legend rec">{deviceModel === 'pocket-4p' ? 'Pocket 4P 双摄' : 'Pocket 4 单摄'}实操</View>
-        {s.menuPath && <View className="path mono">{s.menuPath}</View>}
-        <View>{s.pocket4pPractice}</View>
+      <View className="sec-block practice-bar">
+        <View className="sec-label rec">{deviceModel === 'pocket-4p' ? 'Pocket 4P 双摄' : 'Pocket 4 单摄'}实操</View>
+        {s.menuPath && <View className="menu-pill mono tele">{s.menuPath}</View>}
+        <View className="sec-copy">{s.pocket4pPractice}</View>
       </View>
       {table && <View className="comparison">
-        <View className="compare-row bold"><View>对照</View>{table.headings.map(h => <View key={h}>{h}</View>)}</View>
+        <View className="compare-row compare-head bold"><View>对照</View>{table.headings.map(h => <View key={h}>{h}</View>)}</View>
         {table.rows.map(r => <View className="compare-row" key={r.label}>
-          <View className="bold">{r.label}</View><View>{r.left}</View><View>{r.right}</View>
+          <View className="bold">{r.label}</View><View className="muted">{r.left}</View><View className="muted">{r.right}</View>
         </View>)}
       </View>}
-      <View className="editing">
-        <View className="legend success inline"><Icon name="scissors" size={15} />剪辑怎么接</View>
-        <View>{s.aiEditTakeaway}</View>
+      <View className="callout editing">
+        <View className="sec-label success inline"><Icon name="scissors" size={14} />剪辑怎么接</View>
+        <View className="sec-copy">{s.aiEditTakeaway}</View>
       </View>
-      {s.keyPoints && <View className="tags">{s.keyPoints.map(p => <Text className="tag" key={p}>{p}</Text>)}</View>}
+      {s.keyPoints && <View className="tags">{s.keyPoints.map(p => <Text className="kp-chip" key={p}>{p}</Text>)}</View>}
     </View>
   </View>
 }
@@ -60,7 +60,9 @@ export default function Chapter() {
   const prev = LEARNING_CHAPTERS[i - 1], next = LEARNING_CHAPTERS[i + 1]
   return <Shell detail>
     <View className="row meta chapter-actions">
-      <Text className="chapter-no mono">CH.{chapter.chapterNo}</Text><Text className="grow">{chapter.badge}</Text>
+      <Text className="rec mono bold">CH.{chapter.chapterNo}</Text>
+      <Text className="meta-dot">·</Text>
+      <Text className="grow">{chapter.badge}</Text>
       <Button className={'control ' + (done ? 'completed' : 'selected')} onClick={mark}>
         <Icon name={done ? 'done' : 'check'} />{done ? '已学' : '标记已学'}
       </Button>
@@ -71,13 +73,17 @@ export default function Chapter() {
     {chapter.sections.map((s, j) => <Reading key={s.id} section={s} number={j + 1} />)}
     {chapter.widget === 'troubleshooting' && <>
       <Troubleshooting />
-      <Button className="control selected" onClick={() => Taro.switchTab({ url: '/pages/tools/index' })}>打开现场工具<Icon name="arrow" /></Button>
+      <Button className="control selected open-tools-btn" onClick={() => Taro.switchTab({ url: '/pages/tools/index' })}>
+        打开现场工具<Icon name="arrow" />
+      </Button>
     </>}
-    {!!related.length && <View className="panel related">
-      <View className="title inline"><Icon name="board" />跟着示例练一遍</View>
-      {related.map(c => <LinkRow key={c.id} title={format(c.title)} onClick={() => openReader('detail', c.id)} />)}
+    {!!related.length && <View className="related-section">
+      <View className="title inline"><Icon name="board" size={17} />跟着示例练一遍</View>
+      <View className="link-list">
+        {related.map(c => <LinkRow key={c.id} title={format(c.title)} onClick={() => openReader('detail', c.id)} />)}
+      </View>
     </View>}
-    <View className="row">
+    <View className="row chapter-nav">
       <Button className="control choice" disabled={!prev} onClick={() => prev && openReader('chapter', prev.id, '', true)}><Icon name="left" />上一章</Button>
       <Button className="control" onClick={directory}>目录</Button>
       <Button className="control choice" disabled={!next} onClick={() => next && openReader('chapter', next.id, '', true)}>下一章<Icon name="right" /></Button>

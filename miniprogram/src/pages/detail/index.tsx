@@ -54,19 +54,23 @@ export default function Detail() {
     <DiagramCanvas card={card} />
     <View className="dashboard">
       <View className="title inline"><Icon name="settings" size={17} />{deviceModel === 'pocket-4p' ? 'Pocket 4P' : 'Pocket 4'} 开拍参数</View>
-      {params.adaptationNote && <View className="banner">{params.adaptationNote}</View>}
+      {params.adaptationNote && <View className="adapt-note">{params.adaptationNote}</View>}
       <Parameters params={params} />
     </View>
-    <View className="panel caution">
-      <View className="warm bold inline"><Icon name="warning" size={17} />现场避坑提醒</View><View className="copy">{format(card.pitfall)}</View>
+    <View className="callout caution">
+      <View className="warm bold inline"><Icon name="warning" size={16} />现场避坑提醒</View>
+      <View className="copy">{format(card.pitfall)}</View>
     </View>
-    <View className="panel editing">
-      <View className="success bold inline"><Icon name="scissors" size={17} />下一镜怎么接</View><View className="copy">{format(card.editingTip)}</View>
+    <View className="callout editing">
+      <View className="success bold inline"><Icon name="scissors" size={16} />下一镜怎么接</View>
+      <View className="copy">{format(card.editingTip)}</View>
     </View>
-    {!!related.length && <View className="panel">
+    {!!related.length && <View className="related-section">
       <View className="title inline"><Icon name="book" size={17} />相关系统学习章节</View>
-      {related.map(c => <LinkRow key={c.id} title={'CH.' + c.chapterNo + '　' + formatChapterText(c.title, deviceModel, focalUnit)}
-        onClick={() => openReader('chapter', c.id)} />)}
+      <View className="link-list">
+        {related.map(c => <LinkRow key={c.id} title={'CH.' + c.chapterNo + '　' + formatChapterText(c.title, deviceModel, focalUnit)}
+          onClick={() => openReader('chapter', c.id)} />)}
+      </View>
     </View>}
     <View className="row">
       <Button className="control choice" disabled={!index} onClick={() => go(index - 1)}><Icon name="left" />上一镜</Button>
